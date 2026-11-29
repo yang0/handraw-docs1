@@ -1,0 +1,2268 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OPTIC // TRACE v6.2 — 多通道视频导入与十万级微粒成雾工作台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #09090d;
+      color: #f4f4f5;
+      overflow-x: hidden;
+      margin: 0;
+    }
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .font-poetic {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    /* Strict display:none enforcement — ZERO invisible overlays blocking clicks! */
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* Custom Range Sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #34d399;
+      border: 2px solid #09090d;
+      box-shadow: 0 0 8px rgba(52, 211, 153, 0.7);
+      cursor: pointer;
+    }
+
+    /* Clean Visible Native File Input (NO opacity:0 hack!) */
+    input[type="file"].visible-native-file {
+      display: block;
+      width: 100%;
+      font-size: 12px;
+      color: #d4d4d8;
+      background: rgba(24, 24, 32, 0.95);
+      border: 1px solid rgba(52, 211, 153, 0.45);
+      border-radius: 8px;
+      padding: 6px;
+      cursor: pointer;
+    }
+    input[type="file"].visible-native-file::file-selector-button {
+      padding: 8px 16px;
+      margin-right: 12px;
+      cursor: pointer;
+      background: #10b981;
+      color: #051b11;
+      font-weight: 700;
+      font-size: 12px;
+      border: none;
+      border-radius: 6px;
+      transition: background 0.15s ease;
+    }
+    input[type="file"].visible-native-file::file-selector-button:hover {
+      background: #34d399;
+    }
+    input[type="file"].visible-native-file::-webkit-file-upload-button {
+      padding: 8px 16px;
+      margin-right: 12px;
+      cursor: pointer;
+      background: #10b981;
+      color: #051b11;
+      font-weight: 700;
+      font-size: 12px;
+      border: none;
+      border-radius: 6px;
+    }
+
+    /* Color Swatch Styling */
+    input[type="color"] {
+      -webkit-appearance: none;
+      appearance: none;
+      border: none;
+      width: 28px;
+      height: 28px;
+      border-radius: 6px;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="color"]::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"]::-webkit-color-swatch {
+      border: 1px solid rgba(255, 255, 255, 0.4);
+      border-radius: 6px;
+    }
+
+    .drop-highlight {
+      border-color: #34d399 !important;
+      background-color: rgba(16, 185, 129, 0.14) !important;
+      box-shadow: 0 0 36px rgba(52, 211, 153, 0.35) !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col select-none">
+
+  <!-- ===================================================================== -->
+  <!-- GLOBAL DRAG-OVER INDICATOR (Strictly display:none unless dragging!)   -->
+  <!-- ===================================================================== -->
+  <div id="globalDragBanner" class="is-hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-6 pointer-events-none">
+    <div class="w-full max-w-xl rounded-2xl border-2 border-dashed border-emerald-400 bg-zinc-900/95 p-10 text-center shadow-[0_0_60px_rgba(52,211,153,0.35)]">
+      <div class="text-4xl mb-3">📥</div>
+      <h2 class="text-xl font-bold text-white mb-1">松开鼠标，立即载入你的本地视频</h2>
+      <p class="text-xs text-emerald-300 font-mono-tech">100% 保留原视频背景色彩 · 自动跳过首秒切镜 · 智能识别运动主体</p>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- IN-PAGE MULTI-CHANNEL VIDEO IMPORT MODAL (100% Instant Click Feedback)-->
+  <!-- ===================================================================== -->
+  <div id="importModal" class="is-hidden fixed inset-0 z-40 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl rounded-2xl bg-[#111118] border border-emerald-400/40 shadow-[0_24px_90px_rgba(0,0,0,0.95)] overflow-hidden">
+      <!-- Modal Header -->
+      <div class="px-5 py-3.5 bg-zinc-900/90 border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2.5">
+          <span class="text-lg">📥</span>
+          <div>
+            <h2 class="text-sm font-bold text-white">视频导入舱（多通道防拦截）</h2>
+            <p class="text-[11px] text-zinc-400">支持 `.mp4` / `.mov` / `.webm` · 载入后自动切换为你的原视频</p>
+          </div>
+        </div>
+        <button id="closeModalBtn" type="button" class="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs text-zinc-200 border border-white/10 cursor-pointer transition">
+          ✕ 关闭
+        </button>
+      </div>
+
+      <!-- Modal Body: 3 Rock-Solid Channels -->
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <!-- Channel 1: Drag & Drop Zone (100% Bypasses Iframe File-Dialog Blockers) -->
+        <div id="modalDropZone" class="rounded-xl border-2 border-dashed border-emerald-400/60 bg-emerald-500/5 hover:bg-emerald-500/10 p-6 text-center transition">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-400/20 text-emerald-300 text-[11px] font-semibold mb-2">
+            方式一（最推荐 · 100%绕过预览沙盒弹窗限制）
+          </div>
+          <p class="text-sm font-semibold text-white mb-1">直接从电脑桌面 / 文件夹把视频拖进此虚线框</p>
+          <p class="text-xs text-zinc-400">无需弹出系统文件框，松手即刻解码播放（9.5s–15s 录屏自动锁定 1.45s–10.75s 过弯慢放区间）</p>
+        </div>
+
+        <!-- Channel 2: 100% Visible Native File Input + Label (Zero Opacity Hack) -->
+        <div class="rounded-xl border border-white/10 bg-zinc-900/70 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold text-zinc-200">方式二：原生可见文件选择器（无透明遮罩）</span>
+            <label for="realVideoInput" class="px-3 py-1 rounded-md bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-300 text-xs font-semibold cursor-pointer transition">
+              点此唤起系统选择框
+            </label>
+          </div>
+          <input id="realVideoInput" type="file" accept="video/*,.mp4,.mov,.webm,.m4v" class="visible-native-file" />
+          <p id="modalLoadFeedback" class="text-[11px] text-zinc-400 font-mono-tech">状态：等待拖入或选择视频文件...</p>
+        </div>
+
+        <!-- Channel 3: One-Click Copy Standalone HTML for Local Chrome/Safari -->
+        <div class="rounded-xl border border-white/10 bg-zinc-900/50 p-4 space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold text-zinc-200">方式三：一键复制单文件 HTML（本地 Safari / Chrome 无限制运行）</p>
+              <p class="text-[11px] text-zinc-400">如果当前内嵌预览容器彻底封锁了系统文件访问，保存为 `optic.html` 双击即可在本地浏览器满血运行</p>
+            </div>
+            <button id="copyStandaloneHtmlBtn" type="button" class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/15 text-xs font-semibold text-white cursor-pointer transition shrink-0">
+              📋 复制完整 HTML 代码
+            </button>
+          </div>
+          <div id="fallbackCodeWrap" class="is-hidden space-y-1.5 pt-1">
+            <p class="text-[11px] text-amber-300">已选中全部代码，按 <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 border border-white/20">Ctrl+C</kbd> / <kbd class="px-1.5 py-0.5 rounded bg-zinc-800 border border-white/20">⌘+C</kbd> 复制并保存为 `.html` 文件：</p>
+            <textarea id="fallbackCodeArea" readonly rows="3" class="w-full rounded-lg bg-black/80 border border-white/20 p-2 text-[10px] font-mono-tech text-zinc-300 select-all focus:outline-none"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOP STUDIO HEADER                                                     -->
+  <!-- ===================================================================== -->
+  <header class="w-full border-b border-white/10 bg-[#0c0c13] px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5 z-20">
+    <div class="flex items-center gap-3">
+      <div id="headerColorDot" class="w-2.5 h-2.5 rounded-full bg-white shadow-[0_0_12px_#ffffff]"></div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 class="text-sm font-bold tracking-wider uppercase text-white">OPTIC // TRACE <span class="text-emerald-400">v6.2</span></h1>
+          <span class="text-[10px] font-mono-tech px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-emerald-300">90K SHARP PARTICLE-MIST</span>
+        </div>
+        <p class="text-[11px] text-zinc-400 hidden xl:block">保留原片背景 · 通用主体分割与点击锁定 · 九万级锐利微粒聚合成雾 · 惯性布朗物理</p>
+      </div>
+    </div>
+
+    <!-- Signal Source Switcher -->
+    <div class="flex flex-wrap items-center gap-1 bg-zinc-900 p-1 rounded-lg border border-white/10 text-[11px]">
+      <span class="text-zinc-500 px-1.5 hidden sm:inline">信号源:</span>
+      <button id="uploadedSourceBtn" type="button" class="is-hidden px-2.5 py-1 rounded-md bg-emerald-500/25 text-emerald-300 border border-emerald-400/50 font-semibold cursor-pointer transition">
+        🎬 我的上传视频
+      </button>
+      <button type="button" data-scene="car" class="scene-tab px-2.5 py-1 rounded-md bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 font-medium cursor-pointer transition">
+        🚗 弯道白车演示
+      </button>
+      <button type="button" data-scene="dandelion" class="scene-tab px-2.5 py-1 rounded-md text-zinc-300 hover:bg-white/5 cursor-pointer transition">
+        🌼 暗夜蒲公英标本
+      </button>
+      <button type="button" data-scene="dancer" class="scene-tab px-2.5 py-1 rounded-md text-zinc-300 hover:bg-white/5 cursor-pointer transition">
+        🕺 舞台舞者
+      </button>
+    </div>
+
+    <!-- Top Right Action Buttons -->
+    <div class="flex flex-wrap items-center gap-2">
+      <button id="topOpenImportBtn" type="button" class="px-3 py-1.5 rounded-lg bg-emerald-400 hover:bg-emerald-300 active:scale-95 text-zinc-950 font-bold text-xs flex items-center gap-1.5 shadow-[0_0_20px_rgba(52,211,153,0.3)] cursor-pointer transition">
+        <span>📂 导入本地视频</span>
+      </button>
+
+      <button id="toggleMaskBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-xs text-zinc-200 cursor-pointer transition" title="查看实时分离的前景主体掩膜">
+        🛡️ 预览主体掩膜
+      </button>
+
+      <button id="recordVideoBtn" type="button" class="px-3 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-semibold flex items-center gap-1.5 cursor-pointer transition">
+        <span id="recordDot" class="w-2 h-2 rounded-full bg-rose-400"></span>
+        <span id="recordBtnText">录制导出 (.webm)</span>
+      </button>
+
+      <button id="toggleSidebarBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-xs text-zinc-300 cursor-pointer transition">
+        收起面板
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN WORKSPACE: STAGE + COLLAPSIBLE RIGHT SIDEBAR                     -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- LEFT / CENTER: STAGE VIEWPORT & TIMELINE -->
+    <section id="stageContainer" class="flex-1 flex flex-col items-center justify-center p-3 sm:p-4 bg-[#07070b] overflow-y-auto">
+
+      <!-- Quick Import Bar (Positioned cleanly ABOVE canvas so nothing blocks canvas clicks!) -->
+      <div id="topQuickBanner" class="w-full max-w-5xl mb-2.5 px-3.5 py-2 rounded-xl bg-zinc-900/95 border border-emerald-400/40 flex flex-wrap items-center justify-between gap-2 shadow-lg">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <button id="bannerOpenImportBtn" type="button" class="px-3 py-1 rounded-lg bg-emerald-400 hover:bg-emerald-300 active:scale-95 text-zinc-950 text-xs font-bold cursor-pointer shrink-0 transition">
+            📥 点击导入视频 / 或直接拖入窗口
+          </button>
+          <p id="topStatusText" class="text-xs text-zinc-300 truncate">
+            支持直接把 <strong class="text-emerald-300">特斯拉转弯录屏 (.mp4/.mov)</strong> 拖进此网页 · 点击下方画面任意目标可定向锁定主体
+          </p>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="edgeCropQuickBtn" type="button" class="px-2.5 py-1 rounded-md bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-400/40 text-[11px] text-emerald-200 cursor-pointer transition">
+            开启 104% 边缘微裁切
+          </button>
+          <button id="resetLockQuickBtn" type="button" class="is-hidden px-2.5 py-1 rounded-md bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/40 text-[11px] text-amber-200 cursor-pointer transition">
+            🎯 重置自动识别
+          </button>
+        </div>
+      </div>
+
+      <!-- High-Resolution Render Stage -->
+      <div class="relative w-full max-w-5xl aspect-video bg-black rounded-xl overflow-hidden border border-white/15 shadow-[0_20px_70px_rgba(0,0,0,0.9)]">
+        <canvas id="exportCanvas" class="w-full h-full object-contain block cursor-crosshair" title="点击画面中的汽车或任意物体即可定向锁定该主体"></canvas>
+
+        <!-- Top-Left Video Badge (pointer-events-none) -->
+        <div id="loadedBadge" class="is-hidden pointer-events-none absolute top-3 left-3 px-3 py-1 rounded-lg bg-zinc-950/90 border border-emerald-400/50 text-[11px] font-mono-tech text-emerald-300 shadow-md">
+          ✅ 已成功载入
+        </div>
+
+        <!-- Bottom-Center Toast Notification (pointer-events-none) -->
+        <div id="toastBox" class="is-hidden pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-lg bg-zinc-950/95 border border-white/20 text-xs text-white shadow-xl">
+          就绪
+        </div>
+      </div>
+
+      <!-- Interactive Timeline Scrubber & 3-Stage Particle Telemetry -->
+      <div class="w-full max-w-5xl mt-2.5 bg-zinc-900/85 border border-white/10 rounded-xl p-2.5 px-3.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between text-[10px] font-mono-tech text-zinc-400 gap-2">
+          <span>① 减速先导期 (0–18% · 无扫描线/无微粒 · 3个极简框)</span>
+          <span class="text-emerald-300 font-semibold">② 激光完整扫穿主体 (18–76% · 扫后失焦+标本网+微粒流丝迸发)</span>
+          <span class="text-sky-300">③ 全屏惯性减速与布朗悬浮期 (76–100%)</span>
+        </div>
+
+        <div class="flex items-center gap-2.5">
+          <button id="playToggleBtn" type="button" class="px-3 py-1 rounded-md bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-xs font-mono-tech text-emerald-200 cursor-pointer shrink-0 transition">
+            ⏸ 暂停
+          </button>
+
+          <div id="timelineBar" class="relative flex-1 h-6 bg-zinc-950 rounded-lg overflow-hidden border border-white/10 cursor-pointer flex">
+            <div class="h-full bg-amber-500/15 border-r border-amber-400/35 flex items-center justify-center text-[9px] font-mono-tech text-amber-200/80" style="width: 18%;">
+              ① 入弯减速先导
+            </div>
+            <div class="h-full bg-emerald-500/20 border-r border-emerald-400/35 flex items-center justify-center text-[9px] font-mono-tech text-emerald-200" style="width: 58%;">
+              ② 完整跨越主体扫描 (0% → 100%)
+            </div>
+            <div class="h-full bg-sky-500/15 flex items-center justify-center text-[9px] font-mono-tech text-sky-200/80" style="width: 24%;">
+              ③ 全屏弥散布朗漂浮
+            </div>
+            <div id="timelineCursor" class="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_#fff]" style="left: 0%;"></div>
+          </div>
+
+          <span id="timeReadout" class="text-[11px] font-mono-tech text-zinc-300 w-24 text-right shrink-0">0.00 / 9.30s</span>
+        </div>
+
+        <!-- Live Telemetry Strip -->
+        <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono-tech text-zinc-400 pt-0.5">
+          <div>活跃微粒总数: <strong id="statTotalActive" class="text-white">0</strong> / <span id="statMaxCap">75,000</span></div>
+          <div>阶段1 顺向加速: <strong id="statStage1" class="text-emerald-300">0</strong></div>
+          <div>阶段2 阻尼滑行: <strong id="statStage2" class="text-amber-300">0</strong></div>
+          <div>阶段3 布朗运动: <strong id="statStage3" class="text-sky-300">0</strong></div>
+          <div>主体扫描进度: <strong id="statScanPct" class="text-white">等待起扫</strong></div>
+          <div>帧率: <strong id="statFps" class="text-emerald-400">60 FPS</strong></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT: COLLAPSIBLE STUDIO PARAMETER SIDEBAR -->
+    <aside id="rightSidebar" class="w-full lg:w-[390px] xl:w-[410px] border-t lg:border-t-0 lg:border-l border-white/10 bg-[#0e0e15] overflow-y-auto p-4 space-y-3.5 max-h-[calc(100vh-56px)]">
+
+      <!-- SIDEBAR UPLOAD & DIRECT INPUT CARD -->
+      <div class="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-400/40 space-y-2.5">
+        <button id="sidebarOpenImportBtn" type="button" class="w-full py-2 px-3 rounded-lg bg-emerald-400 hover:bg-emerald-300 active:scale-98 text-zinc-950 font-bold text-xs flex items-center justify-center gap-1.5 cursor-pointer shadow-[0_6px_18px_rgba(52,211,153,0.25)] transition">
+          <span>📥 打开视频导入舱 (拖拽 / 选择文件)</span>
+        </button>
+        <div class="pt-0.5">
+          <p class="text-[10px] text-zinc-300 mb-1">或直接点击下方原生选择框载入视频：</p>
+          <input id="sidebarDirectFileInput" type="file" accept="video/*,.mp4,.mov,.webm,.m4v" class="visible-native-file" />
+        </div>
+      </div>
+
+      <!-- SECTION 01: SCAN DIRECTION & COLOR LINKAGE -->
+      <div class="p-3.5 rounded-xl bg-zinc-900/75 border border-white/10 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">01. 扫描方向与色彩系统</h2>
+          <span class="text-[10px] font-mono-tech text-emerald-300">100% 扫穿主体</span>
+        </div>
+
+        <!-- 4-Way Scan Selector -->
+        <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+          <button type="button" data-dir="ltr" class="dir-btn py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-semibold cursor-pointer transition">→ 左向右</button>
+          <button type="button" data-dir="rtl" class="dir-btn py-1.5 rounded-lg bg-zinc-800/80 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer transition">← 右向左</button>
+          <button type="button" data-dir="ttb" class="dir-btn py-1.5 rounded-lg bg-zinc-800/80 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer transition">↓ 上向下</button>
+          <button type="button" data-dir="btt" class="dir-btn py-1.5 rounded-lg bg-zinc-800/80 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer transition">↑ 下向上</button>
+        </div>
+
+        <!-- Scanline Presets + Custom Picker -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[11px] text-zinc-300">
+            <span>扫描线主题色</span>
+            <input id="scanColorInput" type="color" value="#ffffff" title="自定义扫描线颜色" />
+          </div>
+          <div class="grid grid-cols-6 gap-1.5">
+            <button type="button" data-color="#ffffff" class="color-preset h-6 rounded-md border-2 border-white shadow-sm cursor-pointer" style="background:#ffffff" title="冰白"></button>
+            <button type="button" data-color="#67e8f9" class="color-preset h-6 rounded-md border border-white/20 cursor-pointer" style="background:#67e8f9" title="冰青"></button>
+            <button type="button" data-color="#6ee7b7" class="color-preset h-6 rounded-md border border-white/20 cursor-pointer" style="background:#6ee7b7" title="翠绿"></button>
+            <button type="button" data-color="#fde68a" class="color-preset h-6 rounded-md border border-white/20 cursor-pointer" style="background:#fde68a" title="流金"></button>
+            <button type="button" data-color="#fda4af" class="color-preset h-6 rounded-md border border-white/20 cursor-pointer" style="background:#fda4af" title="绯红"></button>
+            <button type="button" data-color="#c4b5fd" class="color-preset h-6 rounded-md border border-white/20 cursor-pointer" style="background:#c4b5fd" title="紫罗兰"></button>
+          </div>
+        </div>
+
+        <!-- Particle Color Sync Checkbox -->
+        <label class="flex items-center justify-between text-xs text-zinc-200 cursor-pointer pt-1">
+          <span>粒子颜色跟随扫描线</span>
+          <input id="syncParticleColorChk" type="checkbox" checked class="w-4 h-4 accent-emerald-400 rounded cursor-pointer" />
+        </label>
+
+        <!-- Independent Particle Color Picker (Shown when unchecked) -->
+        <div id="customParticleColorRow" class="is-hidden flex items-center justify-between text-xs text-zinc-300 bg-zinc-950/70 p-2 rounded-lg border border-white/10">
+          <span>独立指定微粒颜色</span>
+          <input id="particleColorInput" type="color" value="#fde68a" />
+        </div>
+
+        <!-- Blend Original Subject Pixel Color -->
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-zinc-400">
+            <span>融合主体真实像素色彩 (花粉采样感)</span>
+            <span id="pixelTintVal" class="font-mono-tech text-zinc-200">35%</span>
+          </div>
+          <input id="pixelTintSlider" type="range" min="0" max="100" value="35" class="w-full" />
+        </div>
+      </div>
+
+      <!-- SECTION 02: 90,000 CRISP PARTICLE-MIST & 3-STAGE PHYSICS -->
+      <div class="p-3.5 rounded-xl bg-zinc-900/75 border border-white/10 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">02. 微粒成雾密度与物理引擎</h2>
+          <span class="text-[10px] font-mono-tech text-sky-300">0 软边假雾贴图</span>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-zinc-400">
+            <span>微粒池上限 (密集聚合成雾)</span>
+            <span id="particleCapVal" class="font-mono-tech text-emerald-300">75,000</span>
+          </div>
+          <input id="particleCapSlider" type="range" min="20000" max="90000" step="5000" value="75000" class="w-full" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-zinc-400">
+            <span>全屏弥漫扩散空间</span>
+            <span id="spreadSpaceVal" class="font-mono-tech text-zinc-200">2.1x 宽域</span>
+          </div>
+          <input id="spreadSpaceSlider" type="range" min="80" max="300" value="210" class="w-full" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-zinc-400">
+            <span>顺向惯性推力 → 阻尼初速</span>
+            <span id="inertiaPushVal" class="font-mono-tech text-zinc-200">1.45x</span>
+          </div>
+          <input id="inertiaPushSlider" type="range" min="50" max="260" value="145" class="w-full" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-zinc-400">
+            <span>全屏布朗热运动活跃度</span>
+            <span id="brownianVal" class="font-mono-tech text-zinc-200">1.30x</span>
+          </div>
+          <input id="brownianSlider" type="range" min="20" max="280" value="130" class="w-full" />
+        </div>
+      </div>
+
+      <!-- SECTION 03: POST-SCAN SUBJECT BLUR, DIGITAL GRID & POETIC HUD -->
+      <div class="p-3.5 rounded-xl bg-zinc-900/75 border border-white/10 space-y-3">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">03. 扫后主体失焦与诗意追踪框</h2>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-zinc-400">
+            <span>被扫描后主体模糊强度</span>
+            <span id="postBlurVal" class="font-mono-tech text-emerald-300">20px</span>
+          </div>
+          <input id="postBlurSlider" type="range" min="0" max="40" value="20" class="w-full" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-zinc-400">
+            <span>扫后数字采样网格强度</span>
+            <span id="gridAlphaVal" class="font-mono-tech text-zinc-200">55%</span>
+          </div>
+          <input id="gridAlphaSlider" type="range" min="0" max="100" value="55" class="w-full" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-zinc-400">
+            <span>追踪准星簇 `[ ]` 与衬线诗句密度</span>
+            <span id="hudCountVal" class="font-mono-tech text-zinc-200">34 组</span>
+          </div>
+          <input id="hudCountSlider" type="range" min="8" max="52" value="34" class="w-full" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-zinc-400">
+            <span>主体识别灵敏度 (点击画面可强制锁定)</span>
+            <span id="segSensVal" class="font-mono-tech text-zinc-200">1.05</span>
+          </div>
+          <input id="segSensSlider" type="range" min="55" max="165" value="105" class="w-full" />
+        </div>
+      </div>
+
+      <!-- SECTION 04: VIDEO TRIM & EDGE CROP -->
+      <div class="p-3.5 rounded-xl bg-zinc-900/75 border border-white/10 space-y-3">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">04. 录屏区间裁剪与画幅缩放</h2>
+          <button id="teslaPresetBtn" type="button" class="px-2 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-[10px] text-emerald-200 cursor-pointer">
+            ⚡ 跳过首秒切镜预设
+          </button>
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-zinc-400">
+            <span>循环起点 (避开片头切镜)</span>
+            <span id="trimStartVal" class="font-mono-tech text-zinc-200">1.45s</span>
+          </div>
+          <input id="trimStartSlider" type="range" min="0" max="8" step="0.05" value="1.45" class="w-full" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-zinc-400">
+            <span>循环终点</span>
+            <span id="trimEndVal" class="font-mono-tech text-zinc-200">10.75s</span>
+          </div>
+          <input id="trimEndSlider" type="range" min="2" max="30" step="0.05" value="10.75" class="w-full" />
+        </div>
+
+        <div class="space-y-1">
+          <div class="flex justify-between text-[11px] text-zinc-400">
+            <span>画面边缘微裁切 (去除录屏黑边/UI)</span>
+            <span id="cropZoomVal" class="font-mono-tech text-zinc-200">100%</span>
+          </div>
+          <input id="cropZoomSlider" type="range" min="100" max="118" value="100" class="w-full" />
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- Hidden Local Video Decoder (NO crossOrigin attribute to guarantee blob: playback in Safari/Chrome!) -->
+  <video id="userVideo" playsinline webkit-playsinline muted preload="auto" style="display:none;"></video>
+
+  <script>
+    /**
+     * OPTIC // TRACE v6.2 — Guaranteed Clickability + 90,000 Sharp Particle-Mist Studio
+     * ----------------------------------------------------------------------------------
+     * 1. Zero invisible overlays (`is-hidden` -> `display: none !important`).
+     * 2. Multi-channel Import Modal + Global Window Drag & Drop + Visible Native File Inputs.
+     * 3. Universal Foreground Subject Segmentation (`160x90`) + Click-to-Lock Ripple.
+     * 4. 4-Way Complete Subject Scan (`→/←/↓/↑`) with Pre-Scan Lead Boxes & Post-Scan Defocus Blur + Grid.
+     * 5. 90,000 Crisp Sub-Pixel/1px Micro-Grains forming silky pollen mist via sheer filament density.
+     */
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. CONFIGURATION & APPLICATION STATE
+      // =========================================================================
+      const STAGE_W = 1280;
+      const STAGE_H = 720;
+      const SEG_W = 160;
+      const SEG_H = 90;
+      const MAX_POOL = 90000;
+
+      const POETIC_LINES = [
+        "Heartbeat lost in frames per second,",
+        "Trace me like a ghost in light.",
+        "Your silence in projection,",
+        "We move, but never meet.",
+        "Fading lines you can't replace.",
+        "I'm just a signal in your space.",
+        "Not touch, just detection.",
+        "Velocity dissolves into quiet dust.",
+        "Blurry outlines, ghosted shapes,",
+        "Lost between the black and white.",
+        "Glitched out like we never happened.",
+        "All that moves isn't alive,"
+      ];
+
+      const state = {
+        sourceMode: 'procedural', // 'procedural' | 'userVideo'
+        scene: 'car',             // 'car' | 'dandelion' | 'dancer'
+        hasUserVideo: false,
+        userFileName: '',
+        blobUrl: null,
+
+        isPlaying: true,
+        showMaskPreview: false,
+
+        // Timing loop (seconds)
+        loopStart: 1.45,
+        loopEnd: 10.75,
+        simTime: 1.45,
+        cropZoom: 1.00,
+
+        // Scan & Color
+        scanDir: 'ltr',           // 'ltr' | 'rtl' | 'ttb' | 'btt'
+        scanColor: '#ffffff',
+        syncParticleColor: true,
+        particleColor: '#fde68a',
+        pixelTintMix: 0.35,
+
+        // Particle & Physics
+        activeCap: 75000,
+        spreadSpace: 2.10,
+        inertiaPush: 1.45,
+        brownianAmt: 1.30,
+
+        // Post-Scan & HUD
+        postScanBlur: 20,
+        gridOpacity: 0.55,
+        hudClusterCount: 34,
+        segSensitivity: 1.05,
+
+        // Click-to-Lock Subject Focus
+        clickLock: {
+          active: false,
+          nx: 0.52,
+          ny: 0.54,
+          r: 240,
+          g: 242,
+          b: 245,
+          rippleAge: 99
+        }
+      };
+
+      function hexToRgb(hex) {
+        const clean = (hex || '#ffffff').replace('#', '');
+        const num = parseInt(clean.length === 3
+          ? clean.split('').map(c => c + c).join('')
+          : clean, 16) || 0xffffff;
+        return {
+          r: (num >> 16) & 255,
+          g: (num >> 8) & 255,
+          b: num & 255
+        };
+      }
+
+      // =========================================================================
+      // 2. CANVAS BUFFERS & OFFSCREEN LAYERS
+      // =========================================================================
+      const exportCanvas = document.getElementById('exportCanvas');
+      exportCanvas.width = STAGE_W;
+      exportCanvas.height = STAGE_H;
+      const ctx = exportCanvas.getContext('2d', { alpha: false });
+
+      // Raw unedited video/scene frame buffer (100% original colors)
+      const rawFrameCanvas = document.createElement('canvas');
+      rawFrameCanvas.width = STAGE_W;
+      rawFrameCanvas.height = STAGE_H;
+      const rawCtx = rawFrameCanvas.getContext('2d', { alpha: false });
+
+      // Low-res 160x90 analysis buffer for universal subject segmentation & color pickup
+      const segCanvas = document.createElement('canvas');
+      segCanvas.width = SEG_W;
+      segCanvas.height = SEG_H;
+      const segCtx = segCanvas.getContext('2d', { willReadFrequently: true });
+
+      // Smooth upscaled foreground Subject Mask Canvas
+      const maskSmallCanvas = document.createElement('canvas');
+      maskSmallCanvas.width = SEG_W;
+      maskSmallCanvas.height = SEG_H;
+      const maskSmallCtx = maskSmallCanvas.getContext('2d');
+      const maskSmallImg = maskSmallCtx.createImageData(SEG_W, SEG_H);
+
+      const subjectMaskCanvas = document.createElement('canvas');
+      subjectMaskCanvas.width = STAGE_W;
+      subjectMaskCanvas.height = STAGE_H;
+      const subjectMaskCtx = subjectMaskCanvas.getContext('2d');
+
+      // Post-scan blurred & gridded subject buffer
+      const postSubjCanvas = document.createElement('canvas');
+      postSubjCanvas.width = STAGE_W;
+      postSubjCanvas.height = STAGE_H;
+      const postSubjCtx = postSubjCanvas.getContext('2d');
+
+      const blurTempCanvas = document.createElement('canvas');
+      blurTempCanvas.width = STAGE_W >> 1;
+      blurTempCanvas.height = STAGE_H >> 1;
+      const blurTempCtx = blurTempCanvas.getContext('2d');
+
+      // Scanline clipped inside subject mask buffer
+      const scanBeamCanvas = document.createElement('canvas');
+      scanBeamCanvas.width = STAGE_W;
+      scanBeamCanvas.height = STAGE_H;
+      const scanBeamCtx = scanBeamCanvas.getContext('2d');
+
+      // Pre-built 7px crisp digital specimen grid pattern
+      const gridTile = document.createElement('canvas');
+      gridTile.width = 7;
+      gridTile.height = 7;
+      const gCtx = gridTile.getContext('2d');
+      gCtx.fillStyle = 'rgba(255,255,255,0.42)';
+      gCtx.fillRect(0, 0, 7, 1);
+      gCtx.fillRect(0, 0, 1, 7);
+      gCtx.fillStyle = 'rgba(255,255,255,0.85)';
+      gCtx.fillRect(0, 0, 1, 1);
+      const specimenGridPattern = postSubjCtx.createPattern(gridTile, 'repeat');
+
+      // High-density 32-bit pixel buffer for 90,000 sharp 0.85px particles
+      const particleCanvas = document.createElement('canvas');
+      particleCanvas.width = STAGE_W;
+      particleCanvas.height = STAGE_H;
+      const particleCtx = particleCanvas.getContext('2d');
+      const particleImgData = particleCtx.createImageData(STAGE_W, STAGE_H);
+      const particleUint32 = new Uint32Array(particleImgData.data.buffer);
+      // Density accumulation buffer so overlapping tiny grains brighten into silky pollen mist!
+      const densityAccum = new Uint16Array(STAGE_W * STAGE_H);
+
+      // =========================================================================
+      // 3. BUILT-IN HIGH-FPS DEMO SCENES (1: TESLA CURVE, 2: DANDELION, 3: DANCER)
+      // =========================================================================
+      function renderProceduralScene(targetCtx, tSec) {
+        const w = STAGE_W;
+        const h = STAGE_H;
+        const loopSpan = Math.max(2.0, state.loopEnd - state.loopStart);
+        const normT = ((tSec - state.loopStart) % loopSpan + loopSpan) % loopSpan / loopSpan;
+
+        if (state.scene === 'dandelion') {
+          // Pure black macro studio background (matching reference video 120153)
+          targetCtx.fillStyle = '#040406';
+          targetCtx.fillRect(0, 0, w, h);
+
+          const swayX = Math.sin(tSec * 1.15) * 14;
+          const swayY = Math.cos(tSec * 0.9) * 6;
+          const cx = w * 0.38 + swayX;
+          const cy = h * 0.50 + swayY;
+
+          // Organic curved stem
+          targetCtx.strokeStyle = '#4a5340';
+          targetCtx.lineWidth = 9;
+          targetCtx.lineCap = 'round';
+          targetCtx.beginPath();
+          targetCtx.moveTo(w * 0.24, h * 1.02);
+          targetCtx.quadraticCurveTo(w * 0.30, h * 0.74, cx, cy + 12);
+          targetCtx.stroke();
+
+          // Receptacle core
+          const coreGrad = targetCtx.createRadialGradient(cx, cy, 4, cx, cy, 36);
+          coreGrad.addColorStop(0, '#d6d3c9');
+          coreGrad.addColorStop(0.6, '#7b786c');
+          coreGrad.addColorStop(1, 'rgba(40,40,36,0)');
+          targetCtx.fillStyle = coreGrad;
+          targetCtx.beginPath();
+          targetCtx.arc(cx, cy, 36, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          // Delicate radiating pappus filaments & seed tips
+          const rayCount = 190;
+          for (let i = 0; i < rayCount; i++) {
+            const goldenAngle = i * 2.39996;
+            const ringR = 28 + Math.sqrt(i / rayCount) * 145;
+            const flutter = Math.sin(tSec * 2.1 + i * 0.37) * 0.035;
+            const ang = goldenAngle + flutter;
+            const tx = cx + Math.cos(ang) * ringR;
+            const ty = cy + Math.sin(ang) * ringR * 0.94;
+
+            targetCtx.strokeStyle = 'rgba(236, 234, 226, 0.36)';
+            targetCtx.lineWidth = 1;
+            targetCtx.beginPath();
+            targetCtx.moveTo(cx + Math.cos(ang) * 18, cy + Math.sin(ang) * 18);
+            targetCtx.lineTo(tx, ty);
+            targetCtx.stroke();
+
+            // Fluffy pappus crown tip
+            targetCtx.fillStyle = 'rgba(250, 248, 242, 0.82)';
+            targetCtx.beginPath();
+            targetCtx.arc(tx, ty, 2.1, 0, Math.PI * 2);
+            targetCtx.fill();
+          }
+          return;
+        }
+
+        if (state.scene === 'dancer') {
+          const bgG = targetCtx.createRadialGradient(w * 0.5, h * 0.45, 30, w * 0.5, h * 0.5, w * 0.7);
+          bgG.addColorStop(0, '#161925');
+          bgG.addColorStop(1, '#06070b');
+          targetCtx.fillStyle = bgG;
+          targetCtx.fillRect(0, 0, w, h);
+
+          const decel = normT < 0.18 ? Math.pow((0.18 - normT) / 0.18, 1.8) * 95 : 0;
+          const dx = w * 0.46 - decel + Math.sin(tSec * 1.5) * 18;
+          const dy = h * 0.50 + Math.cos(tSec * 2.0) * 8;
+
+          targetCtx.save();
+          targetCtx.translate(dx, dy);
+
+          // Flowing bright silk veil
+          const veilG = targetCtx.createLinearGradient(-130, -90, 180, 95);
+          veilG.addColorStop(0, '#ffffff');
+          veilG.addColorStop(0.6, '#dbeafe');
+          veilG.addColorStop(1, '#93c5fd');
+          targetCtx.fillStyle = veilG;
+          targetCtx.beginPath();
+          targetCtx.moveTo(-22, -62);
+          targetCtx.quadraticCurveTo(95, -135 + Math.sin(tSec * 2.8) * 28, 185, -30 + Math.cos(tSec * 2.4) * 24);
+          targetCtx.quadraticCurveTo(105, 55 + Math.sin(tSec * 2.1) * 22, -14, 70);
+          targetCtx.closePath();
+          targetCtx.fill();
+
+          // Dancer silhouette in bright ivory
+          targetCtx.fillStyle = '#f8fafc';
+          targetCtx.beginPath();
+          targetCtx.arc(-8, -112, 20, 0, Math.PI * 2);
+          targetCtx.fill();
+
+          targetCtx.beginPath();
+          targetCtx.moveTo(-28, -86);
+          targetCtx.lineTo(18, -82);
+          targetCtx.lineTo(34, 34);
+          targetCtx.lineTo(-44, 44);
+          targetCtx.closePath();
+          targetCtx.fill();
+
+          targetCtx.strokeStyle = '#f8fafc';
+          targetCtx.lineCap = 'round';
+          targetCtx.lineWidth = 14;
+          targetCtx.beginPath();
+          targetCtx.moveTo(-20, -76);
+          targetCtx.quadraticCurveTo(-86, -112 + Math.sin(tSec * 2.2) * 16, -138, -60);
+          targetCtx.moveTo(14, -76);
+          targetCtx.quadraticCurveTo(84, -118, 150, -52 + Math.cos(tSec * 2.4) * 16);
+          targetCtx.stroke();
+
+          targetCtx.lineWidth = 16;
+          targetCtx.beginPath();
+          targetCtx.moveTo(-16, 32);
+          targetCtx.quadraticCurveTo(-38, 110, -54, 182);
+          targetCtx.moveTo(12, 30);
+          targetCtx.quadraticCurveTo(64, 88, 114, 148);
+          targetCtx.stroke();
+
+          targetCtx.restore();
+          return;
+        }
+
+        // DEFAULT SCENE: Realistic Daytime Mountain Curve + White Tesla-Style Coupe
+        // 1. Clear daylight sky & distant blue-green ridge (matching 120829 footage)
+        const skyGrad = targetCtx.createLinearGradient(0, 0, 0, h * 0.42);
+        skyGrad.addColorStop(0, '#9ec5fe');
+        skyGrad.addColorStop(1, '#dbeafe');
+        targetCtx.fillStyle = skyGrad;
+        targetCtx.fillRect(0, 0, w, h * 0.42);
+
+        // Distant forested mountain ridge
+        targetCtx.fillStyle = '#434b56';
+        targetCtx.beginPath();
+        targetCtx.moveTo(w * 0.34, h * 0.36);
+        targetCtx.quadraticCurveTo(w * 0.62, h * 0.08, w, h * 0.22);
+        targetCtx.lineTo(w, h * 0.44);
+        targetCtx.lineTo(w * 0.34, h * 0.44);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        // 2. Curving Mountain Asphalt Highway
+        const roadGrad = targetCtx.createLinearGradient(0, h * 0.32, 0, h);
+        roadGrad.addColorStop(0, '#57565a');
+        roadGrad.addColorStop(0.45, '#4b4a4e');
+        roadGrad.addColorStop(1, '#3d3c40');
+        targetCtx.fillStyle = roadGrad;
+        targetCtx.fillRect(0, h * 0.31, w, h * 0.69);
+
+        // Guardrail along outer curve
+        targetCtx.strokeStyle = '#7c7b80';
+        targetCtx.lineWidth = 10;
+        targetCtx.beginPath();
+        targetCtx.moveTo(w * 0.56, h * 0.28);
+        targetCtx.quadraticCurveTo(w * 0.84, h * 0.29, w, h * 0.33);
+        targetCtx.stroke();
+
+        // White shoulder line (left)
+        targetCtx.strokeStyle = 'rgba(235, 236, 240, 0.88)';
+        targetCtx.lineWidth = 6;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, h * 0.86);
+        targetCtx.quadraticCurveTo(w * 0.38, h * 0.72, w * 0.75, h * 0.52);
+        targetCtx.stroke();
+
+        // Double yellow highway lines curving around the bend
+        targetCtx.strokeStyle = '#eab308';
+        targetCtx.lineWidth = 6;
+        for (let offset of [-5, 5]) {
+          targetCtx.beginPath();
+          targetCtx.moveTo(w * 0.14, h + offset);
+          targetCtx.quadraticCurveTo(w * 0.78, h * 0.66 + offset, w * 0.95, h * 0.38 + offset);
+          targetCtx.stroke();
+        }
+
+        // 3. Warm Ochre / Sandstone Rocky Cliff on Left (100% vivid daytime colors)
+        const cliffGrad = targetCtx.createLinearGradient(0, 0, w * 0.56, h * 0.68);
+        cliffGrad.addColorStop(0, '#d99b66');
+        cliffGrad.addColorStop(0.5, '#c87d4b');
+        cliffGrad.addColorStop(1, '#9e5834');
+        targetCtx.fillStyle = cliffGrad;
+        targetCtx.beginPath();
+        targetCtx.moveTo(0, 0);
+        targetCtx.lineTo(w * 0.43, 0);
+        targetCtx.quadraticCurveTo(w * 0.56, h * 0.34, w * 0.59, h * 0.49);
+        targetCtx.lineTo(0, h * 0.78);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        // Natural sandstone texture facets (never tracked because warm rock filter excludes them!)
+        targetCtx.fillStyle = 'rgba(138, 58, 28, 0.32)';
+        for (let i = 0; i < 28; i++) {
+          const rx = (i * 47) % (w * 0.46);
+          const ry = ((i * 83) % (h * 0.66)) * (1 - rx / (w * 0.72));
+          targetCtx.beginPath();
+          targetCtx.moveTo(rx, ry);
+          targetCtx.lineTo(rx + 28, ry + 12);
+          targetCtx.lineTo(rx + 10, ry + 32);
+          targetCtx.closePath();
+          targetCtx.fill();
+        }
+
+        // 4. White Tesla-Style Aerodynamic Coupe Entering & Decelerating into Slow-Mo
+        // Phase 1 (0 -> 0.18): Smooth deceleration into hero cornering pose; Phase 2+: subtle slow-motion glide
+        let carProgress;
+        if (normT < 0.18) {
+          const p = normT / 0.18;
+          const easeOut = 1 - Math.pow(1 - p, 2.6);
+          carProgress = easeOut * 0.32;
+        } else {
+          carProgress = 0.32 + ((normT - 0.18) / 0.82) * 0.24;
+        }
+
+        const carX = w * (0.64 - carProgress * 0.19);
+        const carY = h * (0.47 + carProgress * 0.11);
+        const carScale = 0.94 + carProgress * 0.18;
+
+        targetCtx.save();
+        targetCtx.translate(carX, carY);
+        targetCtx.scale(carScale, carScale);
+        targetCtx.rotate(-0.045);
+
+        // Crisp ground contact shadow
+        targetCtx.fillStyle = 'rgba(12, 13, 18, 0.78)';
+        targetCtx.beginPath();
+        targetCtx.ellipse(-8, 86, 205, 26, -0.02, 0, Math.PI * 2);
+        targetCtx.fill();
+
+        // Rear & Front Aero Wheels
+        const drawWheel = (wx, wy, rx, ry) => {
+          targetCtx.fillStyle = '#141519';
+          targetCtx.beginPath();
+          targetCtx.ellipse(wx, wy, rx, ry, 0, 0, Math.PI * 2);
+          targetCtx.fill();
+          targetCtx.strokeStyle = '#52525b';
+          targetCtx.lineWidth = 3;
+          targetCtx.beginPath();
+          targetCtx.ellipse(wx, wy, rx * 0.65, ry * 0.65, tSec * 5, 0, Math.PI * 2);
+          targetCtx.stroke();
+        };
+        drawWheel(172, 42, 24, 42);
+        drawWheel(36, 62, 28, 48);
+        drawWheel(-148, 56, 22, 40);
+
+        // Pearl-White Sculpted Bodywork
+        const bodyGrad = targetCtx.createLinearGradient(-195, -55, 195, 78);
+        bodyGrad.addColorStop(0, '#ffffff');
+        bodyGrad.addColorStop(0.55, '#f8fafc');
+        bodyGrad.addColorStop(1, '#dce3ec');
+        targetCtx.fillStyle = bodyGrad;
+        targetCtx.beginPath();
+        targetCtx.moveTo(-194, 34);
+        targetCtx.quadraticCurveTo(-198, -8, -142, -26);
+        targetCtx.quadraticCurveTo(-82, -78, 28, -80);
+        targetCtx.quadraticCurveTo(126, -76, 184, -18);
+        targetCtx.quadraticCurveTo(202, 14, 192, 48);
+        targetCtx.lineTo(42, 74);
+        targetCtx.quadraticCurveTo(-72, 78, -182, 62);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        // Panoramic Dark Glass Canopy & Side Windows
+        targetCtx.fillStyle = '#181c24';
+        targetCtx.beginPath();
+        targetCtx.moveTo(-126, -24);
+        targetCtx.quadraticCurveTo(-68, -70, 24, -71);
+        targetCtx.quadraticCurveTo(104, -68, 152, -22);
+        targetCtx.lineTo(28, -16);
+        targetCtx.closePath();
+        targetCtx.fill();
+
+        // Sleek LED Matrix Headlights
+        targetCtx.fillStyle = '#e2e8f0';
+        targetCtx.strokeStyle = '#475569';
+        targetCtx.lineWidth = 2;
+        // Left headlight
+        targetCtx.beginPath();
+        targetCtx.moveTo(-178, -2);
+        targetCtx.quadraticCurveTo(-152, -16, -124, -4);
+        targetCtx.quadraticCurveTo(-150, 6, -178, -2);
+        targetCtx.fill();
+        targetCtx.stroke();
+        // Right headlight
+        targetCtx.beginPath();
+        targetCtx.moveTo(-36, 4);
+        targetCtx.quadraticCurveTo(-2, -12, 22, -4);
+        targetCtx.quadraticCurveTo(4, 10, -36, 4);
+        targetCtx.fill();
+        targetCtx.stroke();
+
+        // Lower Front Intake & Sculpted Side Skirt Line
+        targetCtx.fillStyle = '#1e2028';
+        targetCtx.fillRect(-168, 46, 136, 9);
+
+        targetCtx.restore();
+      }
+
+      // =========================================================================
+      // 4. UNIVERSAL SUBJECT SEGMENTATION (160x90) + CLICK-TO-LOCK
+      // =========================================================================
+      const prevLuma = new Float32Array(SEG_W * SEG_H);
+      let hasPrevLuma = false;
+      const rawMask = new Uint8Array(SEG_W * SEG_H);
+      const closedMask = new Uint8Array(SEG_W * SEG_H);
+      const segPixelRGB = new Uint8Array(SEG_W * SEG_H * 3);
+
+      // Smoothly tracked subject bounding box in normalized [0..1] coords
+      const subjBounds = {
+        minX: 0.30, maxX: 0.74,
+        minY: 0.28, maxY: 0.76,
+        cx: 0.52, cy: 0.52,
+        validPixels: 0
+      };
+
+      // Surface active points on the subject for spawning particles & HUD boxes
+      const subjectSamplePts = new Int32Array(SEG_W * SEG_H);
+      let subjectSampleCount = 0;
+
+      function updateUniversalSubjectMask() {
+        segCtx.drawImage(rawFrameCanvas, 0, 0, SEG_W, SEG_H);
+        const img = segCtx.getImageData(0, 0, SEG_W, SEG_H).data;
+
+        // 1. Sample perimeter border strips (8 clusters) to model background colors dynamically
+        const bgClusters = [];
+        const borderCoords = [
+          [8, 5], [50, 5], [110, 5], [150, 5],
+          [8, 45], [151, 45], [20, 84], [135, 84]
+        ];
+        for (let k = 0; k < borderCoords.length; k++) {
+          const bx = borderCoords[k][0];
+          const by = borderCoords[k][1];
+          const p = (by * SEG_W + bx) * 4;
+          bgClusters.push(img[p], img[p + 1], img[p + 2]);
+        }
+
+        const sens = state.segSensitivity;
+        const lock = state.clickLock;
+
+        for (let y = 0; y < SEG_H; y++) {
+          const ny = y / SEG_H;
+          const borderAttenY = Math.min(1, Math.min(y, SEG_H - 1 - y) / 4);
+          for (let x = 0; x < SEG_W; x++) {
+            const idx = y * SEG_W + x;
+            const p = idx * 4;
+            const r = img[p];
+            const g = img[p + 1];
+            const b = img[p + 2];
+
+            segPixelRGB[idx * 3] = r;
+            segPixelRGB[idx * 3 + 1] = g;
+            segPixelRGB[idx * 3 + 2] = b;
+
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+            const motion = hasPrevLuma ? Math.abs(luma - prevLuma[idx]) : 0;
+            prevLuma[idx] = luma;
+
+            const nx = x / SEG_W;
+            const borderAttenX = Math.min(1, Math.min(x, SEG_W - 1 - x) / 5);
+
+            let score = 0;
+            if (lock.active) {
+              // Click-to-Lock mode: match clicked target's color & spatial neighborhood
+              const dc = Math.hypot(r - lock.r, g - lock.g, b - lock.b);
+              const ds = Math.hypot(nx - lock.nx, (ny - lock.ny) * 1.15);
+              if (dc < 68 * sens && ds < 0.34) {
+                score = (1 - dc / (75 * sens)) * 1.2 + (1 - ds / 0.36) * 0.5;
+              }
+            } else {
+              // Universal Auto-Subject Segmentation:
+              // Min color distance from perimeter background clusters
+              let minBgDist = 999;
+              for (let c = 0; c < bgClusters.length; c += 3) {
+                const d = Math.hypot(r - bgClusters[c], g - bgClusters[c + 1], b - bgClusters[c + 2]);
+                if (d < minBgDist) minBgDist = d;
+              }
+
+              // Suppress warm sandstone rocks & yellow highway stripes while favoring neutral/bright or moving foreground
+              const warmPenalty = (r - b > 26 && luma < 222) ? 0.36 : 1.0;
+              const brightNeutralBoost = (luma > 188 && Math.abs(r - b) < 22) ? 0.42 : 0.0;
+              const centerWeight = 1.0 - 0.38 * Math.hypot(nx - 0.50, ny - 0.52);
+
+              score = ((minBgDist / 88) * 0.78 + (motion / 24) * 0.45 + brightNeutralBoost)
+                * warmPenalty * centerWeight * borderAttenX * borderAttenY * sens;
+            }
+
+            rawMask[idx] = score > 0.56 ? 1 : 0;
+          }
+        }
+        hasPrevLuma = true;
+
+        // 2. Morphological Envelope Closing (fills dark car windows & bridges seedhead gaps cleanly!)
+        // Pass A: Dilate (radius 2) + Horizontal span fill inside compact body rows
+        const tempDilate = new Uint8Array(SEG_W * SEG_H);
+        for (let y = 2; y < SEG_H - 2; y++) {
+          let rowFirst = -1;
+          let rowLast = -1;
+          let rowHits = 0;
+          for (let x = 2; x < SEG_W - 2; x++) {
+            const idx = y * SEG_W + x;
+            if (rawMask[idx] || rawMask[idx - 1] || rawMask[idx + 1] || rawMask[idx - SEG_W] || rawMask[idx + SEG_W]) {
+              tempDilate[idx] = 1;
+              rowHits++;
+              if (rowFirst < 0) rowFirst = x;
+              rowLast = x;
+            }
+          }
+          // Fill internal window cavities if span is compact (car cabin glass!)
+          if (rowHits >= 6 && (rowLast - rowFirst) < SEG_W * 0.52) {
+            for (let x = rowFirst; x <= rowLast; x++) {
+              tempDilate[y * SEG_W + x] = 1;
+            }
+          }
+        }
+
+        // Pass B: Erode 1px for tight contour accuracy & compute bounding box
+        let minX = SEG_W, maxX = 0, minY = SEG_H, maxY = 0;
+        let count = 0;
+        subjectSampleCount = 0;
+        const maskPixels = maskSmallImg.data;
+
+        for (let y = 1; y < SEG_H - 1; y++) {
+          for (let x = 1; x < SEG_W - 1; x++) {
+            const idx = y * SEG_W + x;
+            const inside = tempDilate[idx] && (
+              tempDilate[idx - 1] + tempDilate[idx + 1] + tempDilate[idx - SEG_W] + tempDilate[idx + SEG_W] >= 2
+            );
+            closedMask[idx] = inside ? 1 : 0;
+
+            const p4 = idx * 4;
+            maskPixels[p4] = 255;
+            maskPixels[p4 + 1] = 255;
+            maskPixels[p4 + 2] = 255;
+            maskPixels[p4 + 3] = inside ? 255 : 0;
+
+            if (inside) {
+              count++;
+              subjectSamplePts[subjectSampleCount++] = idx;
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+
+        // Smoothly update subject bounds (prevents jitter, guarantees 100% scan coverage)
+        if (count > 22) {
+          const nMinX = Math.max(0.02, (minX - 2) / SEG_W);
+          const nMaxX = Math.min(0.98, (maxX + 2) / SEG_W);
+          const nMinY = Math.max(0.02, (minY - 2) / SEG_H);
+          const nMaxY = Math.min(0.98, (maxY + 2) / SEG_H);
+
+          subjBounds.minX += (nMinX - subjBounds.minX) * 0.28;
+          subjBounds.maxX += (nMaxX - subjBounds.maxX) * 0.28;
+          subjBounds.minY += (nMinY - subjBounds.minY) * 0.28;
+          subjBounds.maxY += (nMaxY - subjBounds.maxY) * 0.28;
+          subjBounds.cx = (subjBounds.minX + subjBounds.maxX) * 0.5;
+          subjBounds.cy = (subjBounds.minY + subjBounds.maxY) * 0.5;
+          subjBounds.validPixels = count;
+
+          if (lock.active) {
+            lock.nx += (subjBounds.cx - lock.nx) * 0.12;
+            lock.ny += (subjBounds.cy - lock.ny) * 0.12;
+          }
+        }
+
+        // Render soft-feathered high-res subject mask
+        maskSmallCtx.putImageData(maskSmallImg, 0, 0);
+        subjectMaskCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+        subjectMaskCtx.filter = 'blur(3px)';
+        subjectMaskCtx.drawImage(maskSmallCanvas, 0, 0, STAGE_W, STAGE_H);
+        subjectMaskCtx.filter = 'none';
+      }
+
+      // =========================================================================
+      // 5. 90,000 CRISP PARTICLE-MIST ENGINE (SOA FLOAT32 + 3-STAGE PHYSICS)
+      // =========================================================================
+      const pX = new Float32Array(MAX_POOL);
+      const pY = new Float32Array(MAX_POOL);
+      const pVX = new Float32Array(MAX_POOL);
+      const pVY = new Float32Array(MAX_POOL);
+      const pAge = new Float32Array(MAX_POOL);
+      const pLife = new Float32Array(MAX_POOL);
+      const pSeed = new Float32Array(MAX_POOL);
+      const pR = new Uint8Array(MAX_POOL);
+      const pG = new Uint8Array(MAX_POOL);
+      const pB = new Uint8Array(MAX_POOL);
+      const pActive = new Uint8Array(MAX_POOL);
+
+      let spawnCursor = 0;
+      let stats = { active: 0, s1: 0, s2: 0, s3: 0 };
+
+      function resetAllParticles() {
+        pActive.fill(0);
+        spawnCursor = 0;
+      }
+
+      // Check whether normalized point (nx, ny) lies in the ALREADY-SCANNED side of the subject
+      function isPointScanned(nx, ny, scanProgress) {
+        if (scanProgress <= 0) return false;
+        if (scanProgress >= 1) return true;
+        switch (state.scanDir) {
+          case 'ltr': {
+            const cutX = subjBounds.minX + (subjBounds.maxX - subjBounds.minX) * scanProgress;
+            return nx <= cutX;
+          }
+          case 'rtl': {
+            const cutX = subjBounds.maxX - (subjBounds.maxX - subjBounds.minX) * scanProgress;
+            return nx >= cutX;
+          }
+          case 'ttb': {
+            const cutY = subjBounds.minY + (subjBounds.maxY - subjBounds.minY) * scanProgress;
+            return ny <= cutY;
+          }
+          case 'btt': {
+            const cutY = subjBounds.maxY - (subjBounds.maxY - subjBounds.minY) * scanProgress;
+            return ny >= cutY;
+          }
+        }
+        return false;
+      }
+
+      function getScanDirectionVector() {
+        switch (state.scanDir) {
+          case 'ltr': return { dx: 1, dy: 0 };
+          case 'rtl': return { dx: -1, dy: 0 };
+          case 'ttb': return { dx: 0, dy: 1 };
+          case 'btt': return { dx: 0, dy: -1 };
+        }
+        return { dx: 1, dy: 0 };
+      }
+
+      function spawnParticlesForFrame(scanProgress, isScanningNow, tSec) {
+        if (scanProgress <= 0.005 || subjectSampleCount < 8) return;
+
+        const cap = state.activeCap;
+        // High-rate burst during active scan + sustained pollen shedding right after scan
+        const desiredPerFrame = isScanningNow
+          ? Math.floor(cap * 0.036)
+          : (scanProgress >= 1.0 ? Math.floor(cap * 0.011) : 0);
+
+        if (desiredPerFrame <= 0) return;
+
+        const baseRgb = hexToRgb(state.syncParticleColor ? state.scanColor : state.particleColor);
+        const tintMix = state.pixelTintMix;
+        const dir = getScanDirectionVector();
+        const push = state.inertiaPush;
+        const spread = state.spreadSpace;
+
+        let spawned = 0;
+        let attempts = 0;
+        const maxAttempts = desiredPerFrame * 3;
+
+        while (spawned < desiredPerFrame && attempts < maxAttempts) {
+          attempts++;
+          const sampleIdx = subjectSamplePts[(Math.random() * subjectSampleCount) | 0];
+          const sx = sampleIdx % SEG_W;
+          const sy = (sampleIdx / SEG_W) | 0;
+          const nx = sx / SEG_W;
+          const ny = sy / SEG_H;
+
+          if (!isPointScanned(nx, ny, scanProgress)) continue;
+
+          // Coherent Wind-Filament Modulation: creates organic silky streams like reference video 120153!
+          const filamentWave = Math.sin(ny * 26.0 + tSec * 3.2 + Math.cos(nx * 18.0) * 1.8);
+          if (Math.random() > 0.62 + filamentWave * 0.35) continue;
+
+          const slot = spawnCursor;
+          spawnCursor = (spawnCursor + 1) % cap;
+
+          // Sub-pixel jitter inside the 8x8 block
+          pX[slot] = (sx + Math.random()) * (STAGE_W / SEG_W);
+          pY[slot] = (sy + Math.random()) * (STAGE_H / SEG_H);
+
+          // Wide lateral dispersion fan so fine dust covers 80%-100% of screen area!
+          const fanAngle = (filamentWave * 0.52 + (Math.random() - 0.5) * 0.85) * (spread * 0.58);
+          const speedBase = (1.6 + Math.random() * 3.8) * push * (0.65 + spread * 0.25);
+
+          const cosA = Math.cos(fanAngle);
+          const sinA = Math.sin(fanAngle);
+          const vxDir = dir.dx * cosA - dir.dy * sinA;
+          const vyDir = dir.dx * sinA + dir.dy * cosA;
+
+          pVX[slot] = vxDir * speedBase;
+          pVY[slot] = vyDir * speedBase;
+
+          pAge[slot] = 0;
+          pLife[slot] = 2.4 + Math.random() * 3.8;
+          pSeed[slot] = Math.random() * 100;
+
+          // Blend user's chosen scan/particle color with authentic sampled pixel color from subject
+          const c3 = sampleIdx * 3;
+          const sr = segPixelRGB[c3];
+          const sg = segPixelRGB[c3 + 1];
+          const sb = segPixelRGB[c3 + 2];
+
+          pR[slot] = Math.min(255, (baseRgb.r * (1 - tintMix) + sr * tintMix) | 0);
+          pG[slot] = Math.min(255, (baseRgb.g * (1 - tintMix) + sg * tintMix) | 0);
+          pB[slot] = Math.min(255, (baseRgb.b * (1 - tintMix) + sb * tintMix) | 0);
+          pActive[slot] = 1;
+          spawned++;
+        }
+      }
+
+      // Live drifting anchor clusters for HUD reticles & poetic text
+      const driftAnchors = [];
+      for (let i = 0; i < 60; i++) {
+        driftAnchors.push({ x: 0, y: 0, active: false });
+      }
+
+      function stepAndRasterizeParticles(dt, tSec) {
+        particleUint32.fill(0);
+        densityAccum.fill(0);
+
+        const cap = state.activeCap;
+        const dir = getScanDirectionVector();
+        const accelBoost = 8.8 * state.inertiaPush * state.spreadSpace * 0.55;
+        const brownian = state.brownianAmt * 1.35;
+
+        let activeCount = 0, s1 = 0, s2 = 0, s3 = 0;
+        let anchorIdx = 0;
+        const anchorStride = Math.max(40, (cap / 52) | 0);
+
+        for (let i = 0; i < cap; i++) {
+          if (!pActive[i]) continue;
+
+          const age = pAge[i] + dt;
+          const life = pLife[i];
+          if (age >= life) {
+            pActive[i] = 0;
+            continue;
+          }
+          pAge[i] = age;
+
+          let vx = pVX[i];
+          let vy = pVY[i];
+          const seed = pSeed[i];
+
+          // -----------------------------------------------------------------
+          // 3-STAGE PHYSICAL LIFECYCLE:
+          // Stage 1 (0.00s - 0.36s): Forward Inertial Acceleration + Stream Curl
+          // Stage 2 (0.36s - 1.35s): Viscous Air Drag Deceleration across wide screen
+          // Stage 3 (1.35s+):        Suspended Random Brownian Thermal Motion
+          // -----------------------------------------------------------------
+          if (age < 0.36) {
+            s1++;
+            const curl = Math.sin(age * 11.0 + seed) * 2.4 * state.spreadSpace;
+            vx += (dir.dx * accelBoost - dir.dy * curl) * dt;
+            vy += (dir.dy * accelBoost + dir.dx * curl) * dt;
+          } else if (age < 1.35) {
+            s2++;
+            const drag = Math.pow(0.24, dt);
+            vx *= drag;
+            vy *= drag;
+            // Gentle atmospheric swirl during deceleration
+            vx += Math.cos(tSec * 1.8 + seed) * 0.45 * state.spreadSpace * dt * 12;
+            vy += Math.sin(tSec * 1.6 + seed * 1.3) * 0.45 * state.spreadSpace * dt * 12;
+          } else {
+            s3++;
+            vx *= Math.pow(0.06, dt);
+            vy *= Math.pow(0.06, dt);
+            // Authentic high-frequency random Brownian thermal jitter
+            vx += (Math.random() - 0.5) * brownian * 2.6;
+            vy += (Math.random() - 0.5) * brownian * 2.6;
+          }
+
+          const nx = pX[i] + vx * dt * 60 * 0.55;
+          const ny = pY[i] + vy * dt * 60 * 0.55;
+
+          if (nx < 1 || nx >= STAGE_W - 2 || ny < 1 || ny >= STAGE_H - 2) {
+            pActive[i] = 0;
+            continue;
+          }
+
+          pX[i] = nx;
+          pY[i] = ny;
+          pVX[i] = vx;
+          pVY[i] = vy;
+          activeCount++;
+
+          // Record drifting particle cluster anchors for poetic `[ ]` reticles
+          if (i % anchorStride === 0 && anchorIdx < driftAnchors.length) {
+            driftAnchors[anchorIdx].x = nx;
+            driftAnchors[anchorIdx].y = ny;
+            driftAnchors[anchorIdx].active = true;
+            anchorIdx++;
+          }
+
+          // Crisp 0.85px Sub-Pixel Rasterization into 32-bit Buffer (Little-Endian ABGR)
+          // Overlapping micro-grains increment `densityAccum` -> naturally blooming into silky mist!
+          const ix = nx | 0;
+          const iy = ny | 0;
+          const pIdx = iy * STAGE_W + ix;
+
+          const lifeNorm = age / life;
+          const fadeIn = Math.min(1, age * 9.0);
+          const fadeOut = 1 - lifeNorm * lifeNorm;
+          const hitCount = densityAccum[pIdx] + 1;
+          densityAccum[pIdx] = hitCount;
+
+          // Single grain is crisp & delicate; dense overlapping filaments accumulate into rich mist!
+          const baseAlpha = (92 + Math.min(163, hitCount * 42)) * fadeIn * fadeOut;
+          const a = baseAlpha | 0;
+          if (a > 8) {
+            const boost = Math.min(48, hitCount * 9);
+            const r = Math.min(255, pR[i] + boost);
+            const g = Math.min(255, pG[i] + boost);
+            const b = Math.min(255, pB[i] + boost);
+
+            // Pack ABGR uint32 (keep brightest alpha at pixel)
+            const existingA = (particleUint32[pIdx] >>> 24) & 255;
+            if (a >= existingA) {
+              particleUint32[pIdx] = (a << 24) | (b << 16) | (g << 8) | r;
+            }
+          }
+        }
+
+        for (let k = anchorIdx; k < driftAnchors.length; k++) {
+          driftAnchors[k].active = false;
+        }
+
+        stats.active = activeCount;
+        stats.s1 = s1;
+        stats.s2 = s2;
+        stats.s3 = s3;
+
+        particleCtx.putImageData(particleImgData, 0, 0);
+      }
+
+      // =========================================================================
+      // 6. POETIC MACHINE-VISION HUD LAYER (`[ ]` RETICLES, HAIRLINES & SERIF ITALIC)
+      // =========================================================================
+      const hudNodes = [];
+      for (let i = 0; i < 56; i++) {
+        hudNodes.push({
+          u: 0.15 + ((i * 0.618034) % 0.70),
+          v: 0.15 + ((i * 0.381966) % 0.70),
+          x: STAGE_W * 0.5,
+          y: STAGE_H * 0.5,
+          size: i < 5 ? 36 + (i % 3) * 16 : 9 + (i % 4) * 5,
+          isFullBox: i % 5 === 0,
+          hasPoem: i % 4 === 0,
+          poem: POETIC_LINES[i % POETIC_LINES.length],
+          code: 108 + ((i * 73) % 880)
+        });
+      }
+      let codeTick = 0;
+
+      function drawCornerBrackets(targetCtx, cx, cy, halfW, halfH, cornerLen) {
+        const x0 = cx - halfW, x1 = cx + halfW;
+        const y0 = cy - halfH, y1 = cy + halfH;
+        const c = Math.min(cornerLen, halfW * 0.65, halfH * 0.65);
+
+        targetCtx.beginPath();
+        // Top-left
+        targetCtx.moveTo(x0, y0 + c); targetCtx.lineTo(x0, y0); targetCtx.lineTo(x0 + c, y0);
+        // Top-right
+        targetCtx.moveTo(x1 - c, y0); targetCtx.lineTo(x1, y0); targetCtx.lineTo(x1, y0 + c);
+        // Bottom-right
+        targetCtx.moveTo(x1, y1 - c); targetCtx.lineTo(x1, y1); targetCtx.lineTo(x1 - c, y1);
+        // Bottom-left
+        targetCtx.moveTo(x0 + c, y1); targetCtx.lineTo(x0, y1); targetCtx.lineTo(x0, y1 - c);
+        targetCtx.stroke();
+      }
+
+      function renderPoeticHUD(targetCtx, scanProgress) {
+        codeTick++;
+        const isPreScan = scanProgress <= 0.005;
+        // Rule: Before scan sweeps over, ONLY 3 minimal lead boxes on subject! After scan, rich boxes & drifting reticles!
+        const totalToDraw = isPreScan ? 3 : state.hudClusterCount;
+
+        const minPxX = subjBounds.minX * STAGE_W;
+        const maxPxX = subjBounds.maxX * STAGE_W;
+        const minPxY = subjBounds.minY * STAGE_H;
+        const maxPxY = subjBounds.maxY * STAGE_H;
+        const spanW = Math.max(40, maxPxX - minPxX);
+        const spanH = Math.max(40, maxPxY - minPxY);
+
+        const visibleNodes = [];
+
+        for (let i = 0; i < totalToDraw; i++) {
+          const node = hudNodes[i];
+          if (codeTick % 14 === (i % 14)) {
+            node.code = 102 + ((Math.random() * 895) | 0);
+          }
+
+          let tx, ty;
+          // Half attach to scanned subject body, half drift outward with dense particle filaments!
+          if (!isPreScan && i >= 6 && driftAnchors[i] && driftAnchors[i].active) {
+            tx = driftAnchors[i].x;
+            ty = driftAnchors[i].y;
+          } else {
+            tx = minPxX + node.u * spanW;
+            ty = minPxY + node.v * spanH;
+            // Verify inside actual subject mask so boxes NEVER sit on rocks or road!
+            const mx = Math.max(0, Math.min(SEG_W - 1, (tx / STAGE_W * SEG_W) | 0));
+            const my = Math.max(0, Math.min(SEG_H - 1, (ty / STAGE_H * SEG_H) | 0));
+            if (!closedMask[my * SEG_W + mx] && subjectSampleCount > 0) {
+              const fallback = subjectSamplePts[(i * 37) % subjectSampleCount];
+              tx = ((fallback % SEG_W) + 0.5) * (STAGE_W / SEG_W);
+              ty = (((fallback / SEG_W) | 0) + 0.5) * (STAGE_H / SEG_H);
+            }
+          }
+
+          node.x += (tx - node.x) * 0.18;
+          node.y += (ty - node.y) * 0.18;
+          visibleNodes.push(node);
+        }
+
+        targetCtx.save();
+
+        // 1. Subtle diagonal tracking hairlines connecting nearby clusters (only after scan begins)
+        if (!isPreScan) {
+          targetCtx.lineWidth = 0.8;
+          targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          targetCtx.beginPath();
+          for (let i = 0; i < visibleNodes.length; i++) {
+            for (let j = i + 1; j < Math.min(visibleNodes.length, i + 4); j++) {
+              const d = Math.hypot(visibleNodes[i].x - visibleNodes[j].x, visibleNodes[i].y - visibleNodes[j].y);
+              if (d > 28 && d < 175) {
+                targetCtx.moveTo(visibleNodes[i].x, visibleNodes[i].y);
+                targetCtx.lineTo(visibleNodes[j].x, visibleNodes[j].y);
+              }
+            }
+          }
+          targetCtx.stroke();
+        }
+
+        // 2. Crisp 1px Bounding Boxes, `[ ]` Corner Reticles, 3-Digit Codes & Serif Italic Poetry
+        let poemsDrawn = 0;
+        const maxPoems = isPreScan ? 0 : 7;
+
+        for (let i = 0; i < visibleNodes.length; i++) {
+          const n = visibleNodes[i];
+          const hw = n.size;
+          const hh = n.size * 0.72;
+
+          targetCtx.lineWidth = 1;
+          targetCtx.strokeStyle = 'rgba(255, 255, 255, 0.58)';
+
+          if (n.isFullBox || i < 3) {
+            targetCtx.strokeRect(n.x - hw, n.y - hh, hw * 2, hh * 2);
+          } else {
+            drawCornerBrackets(targetCtx, n.x, n.y, hw, hh, 4.5);
+          }
+
+          // 3-digit specimen index code
+          if (i % 2 === 0 || isPreScan) {
+            targetCtx.font = '500 11px "JetBrains Mono", monospace';
+            targetCtx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+            targetCtx.shadowColor = 'rgba(0, 0, 0, 0.75)';
+            targetCtx.shadowBlur = 4;
+            targetCtx.fillText(String(n.code), n.x - hw, n.y - hh - 5);
+          }
+
+          // Poetic Serif Italic Verse (Matching reference video typography)
+          if (!isPreScan && n.hasPoem && poemsDrawn < maxPoems) {
+            poemsDrawn++;
+            targetCtx.font = 'italic 600 15px "Cormorant Garamond", Georgia, serif';
+            targetCtx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+            targetCtx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+            targetCtx.shadowBlur = 6;
+            const textX = Math.min(STAGE_W - 235, Math.max(14, n.x + hw + 7));
+            targetCtx.fillText(n.poem, textX, n.y + 4);
+          }
+        }
+
+        // Click-to-Lock Ripple Visual Feedback
+        if (state.clickLock.rippleAge < 1.0) {
+          const r = 12 + state.clickLock.rippleAge * 58;
+          const alpha = 1 - state.clickLock.rippleAge;
+          targetCtx.strokeStyle = `rgba(52, 211, 153, ${alpha.toFixed(2)})`;
+          targetCtx.lineWidth = 1.8;
+          targetCtx.beginPath();
+          targetCtx.arc(state.clickLock.nx * STAGE_W, state.clickLock.ny * STAGE_H, r, 0, Math.PI * 2);
+          targetCtx.stroke();
+        }
+
+        targetCtx.restore();
+      }
+
+      // =========================================================================
+      // 7. MASTER COMPOSITING & 60FPS RENDER LOOP
+      // =========================================================================
+      const userVideo = document.getElementById('userVideo');
+      let lastFrameNow = performance.now();
+      let fpsAccum = 0, fpsFrames = 0, uiSyncCounter = 0;
+
+      function renderCompositeFrame(now) {
+        const rawDt = (now - lastFrameNow) * 0.001;
+        lastFrameNow = now;
+        const dt = Math.min(0.045, Math.max(0.001, rawDt));
+
+        fpsAccum += rawDt;
+        fpsFrames++;
+        if (fpsAccum >= 0.5) {
+          const fps = Math.round(fpsFrames / fpsAccum);
+          document.getElementById('statFps').textContent = `${fps} FPS`;
+          fpsAccum = 0;
+          fpsFrames = 0;
+        }
+
+        if (state.clickLock.rippleAge < 1.0) {
+          state.clickLock.rippleAge = Math.min(1.0, state.clickLock.rippleAge + dt * 2.2);
+        }
+
+        // 1. Advance Timeline & Draw 100% Original Background Source into `rawFrameCanvas`
+        const loopLen = Math.max(0.8, state.loopEnd - state.loopStart);
+        if (state.sourceMode === 'userVideo' && state.hasUserVideo && userVideo.readyState >= 2) {
+          if (state.isPlaying) {
+            if (userVideo.currentTime < state.loopStart - 0.1 || userVideo.currentTime >= state.loopEnd) {
+              userVideo.currentTime = state.loopStart;
+              resetAllParticles();
+            }
+          }
+          state.simTime = userVideo.currentTime;
+
+          // Center-crop / Edge-zoom support (100% to 118%)
+          const vw = userVideo.videoWidth || STAGE_W;
+          const vh = userVideo.videoHeight || STAGE_H;
+          const zoom = state.cropZoom;
+          const scale = Math.max(STAGE_W / vw, STAGE_H / vh) * zoom;
+          const dw = vw * scale;
+          const dh = vh * scale;
+          const dx = (STAGE_W - dw) * 0.5;
+          const dy = (STAGE_H - dh) * 0.5;
+          rawCtx.fillStyle = '#000';
+          rawCtx.fillRect(0, 0, STAGE_W, STAGE_H);
+          rawCtx.drawImage(userVideo, dx, dy, dw, dh);
+        } else {
+          if (state.isPlaying) {
+            state.simTime += dt;
+            if (state.simTime >= state.loopEnd) {
+              state.simTime = state.loopStart;
+              resetAllParticles();
+            }
+          }
+          rawCtx.save();
+          if (state.cropZoom > 1.001) {
+            const z = state.cropZoom;
+            rawCtx.translate(STAGE_W * 0.5 * (1 - z), STAGE_H * 0.5 * (1 - z));
+            rawCtx.scale(z, z);
+          }
+          renderProceduralScene(rawCtx, state.simTime);
+          rawCtx.restore();
+        }
+
+        // 2. Compute Normalized 3-Phase Choreography Progress:
+        //    Phase 1 (0.00 -> 0.18): Deceleration / Pre-scan (0% scan)
+        //    Phase 2 (0.18 -> 0.76): Laser sweeps 0% -> 100% across entire subject
+        //    Phase 3 (0.76 -> 1.00): Post-scan full dispersion (100% scanned)
+        const loopNorm = Math.max(0, Math.min(1, (state.simTime - state.loopStart) / loopLen));
+        let scanProgress = 0;
+        let isScanningNow = false;
+        if (loopNorm < 0.18) {
+          scanProgress = 0;
+        } else if (loopNorm <= 0.76) {
+          scanProgress = (loopNorm - 0.18) / 0.58;
+          isScanningNow = true;
+        } else {
+          scanProgress = 1.0;
+        }
+
+        // 3. Universal Subject Segmentation
+        updateUniversalSubjectMask();
+
+        // 4. Draw Base Layer: 100% Original Unedited Video Frame (Rocks, Road & Sky Completely Intact!)
+        ctx.drawImage(rawFrameCanvas, 0, 0);
+
+        // Optional Mask Inspection Overlay
+        if (state.showMaskPreview) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
+          ctx.fillRect(0, 0, STAGE_W, STAGE_H);
+          ctx.globalAlpha = 0.85;
+          ctx.drawImage(subjectMaskCanvas, 0, 0);
+          ctx.strokeStyle = '#34d399';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(
+            subjBounds.minX * STAGE_W,
+            subjBounds.minY * STAGE_H,
+            (subjBounds.maxX - subjBounds.minX) * STAGE_W,
+            (subjBounds.maxY - subjBounds.minY) * STAGE_H
+          );
+          ctx.restore();
+        }
+
+        // 5. Render Post-Scan Subject Layer (Heavy Defocus Blur + 1px Digital Specimen Grid)
+        //    Strictly clipped inside BOTH `subjectMaskCanvas` AND the scanned region!
+        if (scanProgress > 0.002) {
+          const sMinX = subjBounds.minX * STAGE_W;
+          const sMaxX = subjBounds.maxX * STAGE_W;
+          const sMinY = subjBounds.minY * STAGE_H;
+          const sMaxY = subjBounds.maxY * STAGE_H;
+
+          let clipX = 0, clipY = 0, clipW = STAGE_W, clipH = STAGE_H;
+          let beamPos = 0;
+
+          if (state.scanDir === 'ltr') {
+            beamPos = sMinX + (sMaxX - sMinX) * scanProgress;
+            clipW = beamPos;
+          } else if (state.scanDir === 'rtl') {
+            beamPos = sMaxX - (sMaxX - sMinX) * scanProgress;
+            clipX = beamPos;
+            clipW = STAGE_W - beamPos;
+          } else if (state.scanDir === 'ttb') {
+            beamPos = sMinY + (sMaxY - sMinY) * scanProgress;
+            clipH = beamPos;
+          } else {
+            beamPos = sMaxY - (sMaxY - sMinY) * scanProgress;
+            clipY = beamPos;
+            clipH = STAGE_H - beamPos;
+          }
+
+          // Prepare blurred + gridded subject inside `postSubjCanvas`
+          postSubjCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+          postSubjCtx.save();
+          postSubjCtx.beginPath();
+          postSubjCtx.rect(clipX, clipY, Math.max(0, clipW), Math.max(0, clipH));
+          postSubjCtx.clip();
+
+          if (state.postScanBlur > 0) {
+            blurTempCtx.clearRect(0, 0, blurTempCanvas.width, blurTempCanvas.height);
+            blurTempCtx.filter = `blur(${(state.postScanBlur * 0.5).toFixed(1)}px)`;
+            blurTempCtx.drawImage(rawFrameCanvas, 0, 0, blurTempCanvas.width, blurTempCanvas.height);
+            blurTempCtx.filter = 'none';
+            postSubjCtx.drawImage(blurTempCanvas, 0, 0, STAGE_W, STAGE_H);
+          } else {
+            postSubjCtx.drawImage(rawFrameCanvas, 0, 0);
+          }
+
+          // Overlay crisp 1px digital specimen grid (matching reference video 120153)
+          if (state.gridOpacity > 0.01) {
+            postSubjCtx.globalAlpha = state.gridOpacity;
+            postSubjCtx.fillStyle = specimenGridPattern;
+            postSubjCtx.fillRect(clipX, clipY, clipW, clipH);
+            postSubjCtx.globalAlpha = 1.0;
+          }
+          postSubjCtx.restore();
+
+          // Mask strictly to the foreground subject silhouette!
+          postSubjCtx.globalCompositeOperation = 'destination-in';
+          postSubjCtx.drawImage(subjectMaskCanvas, 0, 0);
+          postSubjCtx.globalCompositeOperation = 'source-over';
+
+          ctx.drawImage(postSubjCanvas, 0, 0);
+
+          // 6. Glowing Laser Scanline (Strictly Clipped Inside Subject Silhouette ONLY!)
+          if (isScanningNow) {
+            scanBeamCtx.clearRect(0, 0, STAGE_W, STAGE_H);
+            scanBeamCtx.save();
+            scanBeamCtx.strokeStyle = state.scanColor;
+            scanBeamCtx.shadowColor = state.scanColor;
+            scanBeamCtx.shadowBlur = 18;
+            scanBeamCtx.lineWidth = 2.4;
+            scanBeamCtx.beginPath();
+            if (state.scanDir === 'ltr' || state.scanDir === 'rtl') {
+              scanBeamCtx.moveTo(beamPos, Math.max(0, sMinY - 12));
+              scanBeamCtx.lineTo(beamPos, Math.min(STAGE_H, sMaxY + 12));
+            } else {
+              scanBeamCtx.moveTo(Math.max(0, sMinX - 12), beamPos);
+              scanBeamCtx.lineTo(Math.min(STAGE_W, sMaxX + 12), beamPos);
+            }
+            scanBeamCtx.stroke();
+            scanBeamCtx.restore();
+
+            // Clip laser strictly inside subject mask so rocks & road are 0% touched!
+            scanBeamCtx.globalCompositeOperation = 'destination-in';
+            scanBeamCtx.drawImage(subjectMaskCanvas, 0, 0);
+            scanBeamCtx.globalCompositeOperation = 'source-over';
+
+            ctx.drawImage(scanBeamCanvas, 0, 0);
+          }
+        }
+
+        // 7. Spawn & Step 90,000 Crisp Micro-Grains -> Composite onto Main Stage
+        if (state.isPlaying) {
+          spawnParticlesForFrame(scanProgress, isScanningNow, state.simTime);
+          stepAndRasterizeParticles(dt, state.simTime);
+        }
+        // Source-over + subtle screen pass makes fine mist luminous on BOTH dark & daylight scenes!
+        ctx.drawImage(particleCanvas, 0, 0);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = 0.55;
+        ctx.drawImage(particleCanvas, 0, 0);
+        ctx.restore();
+
+        // 8. Top Vector Poetic HUD Layer
+        renderPoeticHUD(ctx, scanProgress);
+
+        // 9. Update Timeline Playhead & Telemetry UI
+        uiSyncCounter++;
+        if (uiSyncCounter % 3 === 0) {
+          document.getElementById('timelineCursor').style.left = `${(loopNorm * 100).toFixed(1)}%`;
+          document.getElementById('timeReadout').textContent =
+            `${(state.simTime - state.loopStart).toFixed(2)} / ${loopLen.toFixed(2)}s`;
+          document.getElementById('statTotalActive').textContent = stats.active.toLocaleString();
+          document.getElementById('statStage1').textContent = stats.s1.toLocaleString();
+          document.getElementById('statStage2').textContent = stats.s2.toLocaleString();
+          document.getElementById('statStage3').textContent = stats.s3.toLocaleString();
+          document.getElementById('statScanPct').textContent =
+            loopNorm < 0.18 ? '等待减速完成' : `${Math.round(scanProgress * 100)}%`;
+        }
+
+        requestAnimationFrame(renderCompositeFrame);
+      }
+
+      // =========================================================================
+      // 8. MULTI-CHANNEL VIDEO UPLOAD, DRAG-DROP & UI INTERACTION BINDINGS
+      // =========================================================================
+      let toastTimeout = null;
+      function showToast(text) {
+        const box = document.getElementById('toastBox');
+        box.textContent = text;
+        box.classList.remove('is-hidden');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => box.classList.add('is-hidden'), 4200);
+      }
+
+      const importModal = document.getElementById('importModal');
+      function openImportModal() {
+        importModal.classList.remove('is-hidden');
+        document.getElementById('fallbackCodeWrap').classList.add('is-hidden');
+      }
+      function closeImportModal() {
+        importModal.classList.add('is-hidden');
+      }
+
+      function syncSourceTabsUI() {
+        const upBtn = document.getElementById('uploadedSourceBtn');
+        if (state.hasUserVideo) {
+          upBtn.classList.remove('is-hidden');
+          upBtn.className = state.sourceMode === 'userVideo'
+            ? 'px-2.5 py-1 rounded-md bg-emerald-500/25 text-emerald-300 border border-emerald-400/60 font-semibold cursor-pointer transition'
+            : 'px-2.5 py-1 rounded-md text-emerald-200/80 hover:bg-white/10 border border-white/10 cursor-pointer transition';
+        }
+        document.querySelectorAll('.scene-tab').forEach(btn => {
+          const active = state.sourceMode === 'procedural' && btn.dataset.scene === state.scene;
+          btn.className = active
+            ? 'scene-tab px-2.5 py-1 rounded-md bg-emerald-500/25 text-emerald-300 border border-emerald-400/40 font-medium cursor-pointer transition'
+            : 'scene-tab px-2.5 py-1 rounded-md text-zinc-300 hover:bg-white/5 cursor-pointer transition';
+        });
+      }
+
+      function syncTrimSlidersUI() {
+        document.getElementById('trimStartSlider').value = state.loopStart;
+        document.getElementById('trimStartVal').textContent = `${state.loopStart.toFixed(2)}s`;
+        document.getElementById('trimEndSlider').value = state.loopEnd;
+        document.getElementById('trimEndVal').textContent = `${state.loopEnd.toFixed(2)}s`;
+        const cropPct = Math.round(state.cropZoom * 100);
+        document.getElementById('cropZoomSlider').value = cropPct;
+        document.getElementById('cropZoomVal').textContent = `${cropPct}%`;
+        document.getElementById('edgeCropQuickBtn').textContent =
+          state.cropZoom > 1.01 ? '恢复 100% 原画幅' : '开启 104% 边缘微裁切';
+      }
+
+      function handleVideoFileLoad(file) {
+        if (!file) return;
+        const shortName = file.name.length > 28 ? file.name.slice(0, 25) + '...' : file.name;
+        const feedback = document.getElementById('modalLoadFeedback');
+        feedback.textContent = `⏳ 正在解码载入: ${file.name} ...`;
+        showToast(`⏳ 正在读取视频: ${shortName}`);
+
+        const oldBlob = state.blobUrl;
+        const newBlob = URL.createObjectURL(file);
+        state.blobUrl = newBlob;
+
+        userVideo.pause();
+        userVideo.src = newBlob;
+        userVideo.load();
+
+        let loadedOnce = false;
+        const onVideoReady = () => {
+          if (loadedOnce) return;
+          if (!userVideo.videoWidth) return;
+          loadedOnce = true;
+
+          if (oldBlob && oldBlob !== newBlob) {
+            try { URL.revokeObjectURL(oldBlob); } catch (_) {}
+          }
+
+          const dur = Number.isFinite(userVideo.duration) && userVideo.duration > 0.6
+            ? userVideo.duration
+            : 11.36;
+
+          document.getElementById('trimEndSlider').max = Math.max(15, Math.ceil(dur)).toString();
+          document.getElementById('trimStartSlider').max = Math.max(2, Math.floor(dur - 0.8)).toString();
+
+          // Auto-detect ~11.3s screen-recording (skip 0-1.45s cut & trim end cleanly!)
+          if (dur >= 9.5 && dur <= 15.5) {
+            state.loopStart = 1.45;
+            state.loopEnd = Number(Math.min(dur - 0.25, 10.75).toFixed(2));
+            state.cropZoom = 1.04;
+          } else {
+            state.loopStart = 0.0;
+            state.loopEnd = Number(Math.max(1.0, dur - 0.05).toFixed(2));
+          }
+
+          state.hasUserVideo = true;
+          state.userFileName = shortName;
+          state.sourceMode = 'userVideo';
+          state.clickLock.active = false;
+          document.getElementById('resetLockQuickBtn').classList.add('is-hidden');
+          hasPrevLuma = false;
+          resetAllParticles();
+
+          syncTrimSlidersUI();
+          syncSourceTabsUI();
+
+          try { userVideo.currentTime = state.loopStart; } catch (_) {}
+          state.isPlaying = true;
+          document.getElementById('playToggleBtn').textContent = '⏸ 暂停';
+          userVideo.play().catch(() => {
+            state.isPlaying = false;
+            document.getElementById('playToggleBtn').textContent = '▶ 播放';
+          });
+
+          const badge = document.getElementById('loadedBadge');
+          badge.textContent = `✅ 已成功载入: ${shortName} (${userVideo.videoWidth}×${userVideo.videoHeight})`;
+          badge.classList.remove('is-hidden');
+
+          document.getElementById('topStatusText').innerHTML =
+            `当前运行你的原视频: <strong class="text-emerald-300">${shortName}</strong> · 点击画面任意位置可锁定指定目标`;
+          feedback.textContent = `✅ 已成功载入: ${file.name}`;
+
+          closeImportModal();
+          showToast(`✅ 视频替换成功：${shortName}`);
+        };
+
+        userVideo.onloadedmetadata = onVideoReady;
+        userVideo.oncanplay = onVideoReady;
+        userVideo.onerror = () => {
+          const code = userVideo.error ? userVideo.error.code : 0;
+          feedback.textContent = `❌ 视频编码读取失败 (Code ${code})，建议转为标准 H.264 .mp4 格式`;
+          showToast(`❌ 视频解码失败 (Code ${code})，请使用标准 MP4/WebM 视频`);
+        };
+      }
+
+      // Bind Open/Close Import Modal Buttons (100% Instant Visual Response!)
+      document.getElementById('topOpenImportBtn').addEventListener('click', openImportModal);
+      document.getElementById('bannerOpenImportBtn').addEventListener('click', openImportModal);
+      document.getElementById('sidebarOpenImportBtn').addEventListener('click', openImportModal);
+      document.getElementById('closeModalBtn').addEventListener('click', closeImportModal);
+      importModal.addEventListener('click', (e) => {
+        if (e.target === importModal) closeImportModal();
+      });
+
+      // Bind Visible Native File Inputs (Zero Opacity Hack)
+      ['realVideoInput', 'sidebarDirectFileInput'].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0];
+          if (f) {
+            handleVideoFileLoad(f);
+            e.target.value = '';
+          }
+        });
+      });
+
+      // Bind Global Window + Modal Box Drag-and-Drop
+      const globalDragBanner = document.getElementById('globalDragBanner');
+      const modalDropZone = document.getElementById('modalDropZone');
+      let dragCounter = 0;
+
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evt => {
+        window.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        });
+      });
+
+      window.addEventListener('dragenter', (e) => {
+        if (e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files')) {
+          dragCounter++;
+          if (importModal.classList.contains('is-hidden')) {
+            globalDragBanner.classList.remove('is-hidden');
+          }
+          modalDropZone.classList.add('drop-highlight');
+        }
+      });
+
+      window.addEventListener('dragover', (e) => {
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+      });
+
+      window.addEventListener('dragleave', () => {
+        dragCounter = Math.max(0, dragCounter - 1);
+        if (dragCounter === 0) {
+          globalDragBanner.classList.add('is-hidden');
+          modalDropZone.classList.remove('drop-highlight');
+        }
+      });
+
+      window.addEventListener('drop', (e) => {
+        dragCounter = 0;
+        globalDragBanner.classList.add('is-hidden');
+        modalDropZone.classList.remove('drop-highlight');
+        const files = e.dataTransfer && e.dataTransfer.files;
+        if (files && files.length > 0) {
+          handleVideoFileLoad(files[0]);
+        }
+      });
+
+      // Channel 3: Copy Standalone HTML (execCommand + Clipboard fallback + Selectable Textarea)
+      document.getElementById('copyStandaloneHtmlBtn').addEventListener('click', () => {
+        const fullHtml = '<!DOCTYPE html>\n' + document.documentElement.outerHTML;
+        const wrap = document.getElementById('fallbackCodeWrap');
+        const area = document.getElementById('fallbackCodeArea');
+        area.value = fullHtml;
+        wrap.classList.remove('is-hidden');
+        area.focus();
+        area.select();
+
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (_) {}
+        if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(fullHtml).catch(() => {});
+        }
+        showToast('✅ 完整单文件 HTML 已就绪/复制！粘贴保存为 optic.html 即可在本地浏览器打开');
+      });
+
+      // Click-to-Lock Subject on Main Canvas
+      exportCanvas.addEventListener('click', (e) => {
+        const rect = exportCanvas.getBoundingClientRect();
+        const nx = Math.max(0.02, Math.min(0.98, (e.clientX - rect.left) / rect.width));
+        const ny = Math.max(0.02, Math.min(0.98, (e.clientY - rect.top) / rect.height));
+        const sx = (nx * SEG_W) | 0;
+        const sy = (ny * SEG_H) | 0;
+        const c3 = (sy * SEG_W + sx) * 3;
+
+        state.clickLock.active = true;
+        state.clickLock.nx = nx;
+        state.clickLock.ny = ny;
+        state.clickLock.r = segPixelRGB[c3] || 240;
+        state.clickLock.g = segPixelRGB[c3 + 1] || 240;
+        state.clickLock.b = segPixelRGB[c3 + 2] || 240;
+        state.clickLock.rippleAge = 0;
+
+        document.getElementById('resetLockQuickBtn').classList.remove('is-hidden');
+        showToast('🎯 已定向锁定你点击的目标主体（点击上方「重置自动识别」可恢复全局模式）');
+      });
+
+      document.getElementById('resetLockQuickBtn').addEventListener('click', (e) => {
+        state.clickLock.active = false;
+        e.currentTarget.classList.add('is-hidden');
+        showToast('已恢复通用显著性主体自动识别');
+      });
+
+      // Scene Switcher & Uploaded Video Switcher
+      document.querySelectorAll('.scene-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          if (state.sourceMode === 'userVideo') userVideo.pause();
+          state.sourceMode = 'procedural';
+          state.scene = btn.dataset.scene;
+          state.clickLock.active = false;
+          document.getElementById('resetLockQuickBtn').classList.add('is-hidden');
+          hasPrevLuma = false;
+          state.simTime = state.loopStart;
+          state.isPlaying = true;
+          document.getElementById('playToggleBtn').textContent = '⏸ 暂停';
+          resetAllParticles();
+          syncSourceTabsUI();
+          showToast(`已切换演示场景：${btn.textContent.trim()}`);
+        });
+      });
+
+      document.getElementById('uploadedSourceBtn').addEventListener('click', () => {
+        if (!state.hasUserVideo) return;
+        state.sourceMode = 'userVideo';
+        hasPrevLuma = false;
+        resetAllParticles();
+        try { userVideo.currentTime = state.loopStart; } catch (_) {}
+        state.isPlaying = true;
+        userVideo.play().catch(() => {});
+        document.getElementById('playToggleBtn').textContent = '⏸ 暂停';
+        syncSourceTabsUI();
+        showToast(`🎬 已切回你的本地视频：${state.userFileName}`);
+      });
+
+      // Scan Direction Buttons
+      document.querySelectorAll('.dir-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.scanDir = btn.dataset.dir;
+          document.querySelectorAll('.dir-btn').forEach(b => {
+            b.className = b.dataset.dir === state.scanDir
+              ? 'dir-btn py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-semibold cursor-pointer transition'
+              : 'dir-btn py-1.5 rounded-lg bg-zinc-800/80 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer transition';
+          });
+          resetAllParticles();
+        });
+      });
+
+      // Scan Color Presets & Pickers
+      function applyScanColor(hex) {
+        state.scanColor = hex;
+        document.getElementById('scanColorInput').value = hex;
+        const dot = document.getElementById('headerColorDot');
+        dot.style.backgroundColor = hex;
+        dot.style.boxShadow = `0 0 12px ${hex}`;
+        document.querySelectorAll('.color-preset').forEach(sw => {
+          sw.className = sw.dataset.color.toLowerCase() === hex.toLowerCase()
+            ? 'color-preset h-6 rounded-md border-2 border-white scale-105 shadow-md cursor-pointer transition'
+            : 'color-preset h-6 rounded-md border border-white/20 cursor-pointer transition';
+        });
+      }
+      document.querySelectorAll('.color-preset').forEach(sw => {
+        sw.addEventListener('click', () => applyScanColor(sw.dataset.color));
+      });
+      document.getElementById('scanColorInput').addEventListener('input', (e) => applyScanColor(e.target.value));
+      document.getElementById('syncParticleColorChk').addEventListener('change', (e) => {
+        state.syncParticleColor = e.target.checked;
+        document.getElementById('customParticleColorRow').classList.toggle('is-hidden', e.target.checked);
+      });
+      document.getElementById('particleColorInput').addEventListener('input', (e) => {
+        state.particleColor = e.target.value;
+      });
+
+      // Parameter Sliders
+      document.getElementById('pixelTintSlider').addEventListener('input', (e) => {
+        state.pixelTintMix = Number(e.target.value) / 100;
+        document.getElementById('pixelTintVal').textContent = `${e.target.value}%`;
+      });
+      document.getElementById('particleCapSlider').addEventListener('input', (e) => {
+        state.activeCap = Number(e.target.value);
+        const formatted = state.activeCap.toLocaleString();
+        document.getElementById('particleCapVal').textContent = formatted;
+        document.getElementById('statMaxCap').textContent = formatted;
+      });
+      document.getElementById('spreadSpaceSlider').addEventListener('input', (e) => {
+        state.spreadSpace = Number(e.target.value) / 100;
+        document.getElementById('spreadSpaceVal').textContent = `${state.spreadSpace.toFixed(1)}x 宽域`;
+      });
+      document.getElementById('inertiaPushSlider').addEventListener('input', (e) => {
+        state.inertiaPush = Number(e.target.value) / 100;
+        document.getElementById('inertiaPushVal').textContent = `${state.inertiaPush.toFixed(2)}x`;
+      });
+      document.getElementById('brownianSlider').addEventListener('input', (e) => {
+        state.brownianAmt = Number(e.target.value) / 100;
+        document.getElementById('brownianVal').textContent = `${state.brownianAmt.toFixed(2)}x`;
+      });
+      document.getElementById('postBlurSlider').addEventListener('input', (e) => {
+        state.postScanBlur = Number(e.target.value);
+        document.getElementById('postBlurVal').textContent = `${state.postScanBlur}px`;
+      });
+      document.getElementById('gridAlphaSlider').addEventListener('input', (e) => {
+        state.gridOpacity = Number(e.target.value) / 100;
+        document.getElementById('gridAlphaVal').textContent = `${e.target.value}%`;
+      });
+      document.getElementById('hudCountSlider').addEventListener('input', (e) => {
+        state.hudClusterCount = Number(e.target.value);
+        document.getElementById('hudCountVal').textContent = `${state.hudClusterCount} 组`;
+      });
+      document.getElementById('segSensSlider').addEventListener('input', (e) => {
+        state.segSensitivity = Number(e.target.value) / 100;
+        document.getElementById('segSensVal').textContent = state.segSensitivity.toFixed(2);
+      });
+
+      // Trim & Edge Crop Controls
+      document.getElementById('trimStartSlider').addEventListener('input', (e) => {
+        state.loopStart = Math.min(state.loopEnd - 0.6, Number(e.target.value));
+        syncTrimSlidersUI();
+      });
+      document.getElementById('trimEndSlider').addEventListener('input', (e) => {
+        state.loopEnd = Math.max(state.loopStart + 0.6, Number(e.target.value));
+        syncTrimSlidersUI();
+      });
+      document.getElementById('cropZoomSlider').addEventListener('input', (e) => {
+        state.cropZoom = Number(e.target.value) / 100;
+        syncTrimSlidersUI();
+      });
+      document.getElementById('edgeCropQuickBtn').addEventListener('click', () => {
+        state.cropZoom = state.cropZoom > 1.01 ? 1.00 : 1.04;
+        syncTrimSlidersUI();
+        showToast(state.cropZoom > 1.01 ? '已开启 104% 边缘微裁切（消除录屏边栏）' : '已恢复 100% 原始画幅');
+      });
+      document.getElementById('teslaPresetBtn').addEventListener('click', () => {
+        state.loopStart = 1.45;
+        state.loopEnd = 10.75;
+        state.cropZoom = 1.04;
+        syncTrimSlidersUI();
+        if (state.sourceMode === 'userVideo' && state.hasUserVideo) {
+          try { userVideo.currentTime = state.loopStart; } catch (_) {}
+        } else {
+          state.simTime = state.loopStart;
+        }
+        resetAllParticles();
+        showToast('⚡ 已应用过弯慢放预设：锁定 1.45s–10.75s 区间 + 104% 边缘微裁切');
+      });
+
+      // Play/Pause, Timeline Scrubbing, Mask Toggle & Sidebar Collapse
+      document.getElementById('playToggleBtn').addEventListener('click', (e) => {
+        state.isPlaying = !state.isPlaying;
+        e.currentTarget.textContent = state.isPlaying ? '⏸ 暂停' : '▶ 播放';
+        if (state.sourceMode === 'userVideo' && state.hasUserVideo) {
+          if (state.isPlaying) userVideo.play().catch(() => {});
+          else userVideo.pause();
+        }
+      });
+
+      document.getElementById('timelineBar').addEventListener('click', (e) => {
+        const rect = e.currentTarget.getBoundingClientRect();
+        const pct = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        const targetT = state.loopStart + pct * (state.loopEnd - state.loopStart);
+        state.simTime = targetT;
+        if (state.sourceMode === 'userVideo' && state.hasUserVideo) {
+          try { userVideo.currentTime = targetT; } catch (_) {}
+        }
+        if (pct < 0.18) resetAllParticles();
+      });
+
+      document.getElementById('toggleMaskBtn').addEventListener('click', (e) => {
+        state.showMaskPreview = !state.showMaskPreview;
+        e.currentTarget.className = state.showMaskPreview
+          ? 'px-2.5 py-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400 text-xs font-semibold text-emerald-300 cursor-pointer transition'
+          : 'px-2.5 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-white/15 text-xs text-zinc-200 cursor-pointer transition';
+      });
+
+      document.getElementById('toggleSidebarBtn').addEventListener('click', (e) => {
+        const sb = document.getElementById('rightSidebar');
+        const hidden = sb.classList.toggle('is-hidden');
+        e.currentTarget.textContent = hidden ? '展开面板' : '收起面板';
+      });
+
+      // Built-in 60fps HD .webm Video Recorder
+      let mediaRecorder = null;
+      let recordedChunks = [];
+      document.getElementById('recordVideoBtn').addEventListener('click', () => {
+        const btnText = document.getElementById('recordBtnText');
+        const dot = document.getElementById('recordDot');
+
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          mediaRecorder.stop();
+          return;
+        }
+
+        try {
+          const stream = exportCanvas.captureStream(60);
+          const mime = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
+            ? 'video/webm;codecs=vp9'
+            : 'video/webm';
+          recordedChunks = [];
+          mediaRecorder = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 14000000 });
+          mediaRecorder.ondataavailable = (ev) => {
+            if (ev.data && ev.data.size > 0) recordedChunks.push(ev.data);
+          };
+          mediaRecorder.onstop = () => {
+            const blob = new Blob(recordedChunks, { type: 'video/webm' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `optic_trace_${Date.now()}.webm`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => URL.revokeObjectURL(url), 5000);
+            btnText.textContent = '录制导出 (.webm)';
+            dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+            showToast('✅ 高清特效成片已生成下载！');
+          };
+          mediaRecorder.start();
+          btnText.textContent = '停止并下载成片';
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+          showToast('🔴 正在以 60fps 录制画布，再次点击按钮即可导出下载');
+        } catch (err) {
+          showToast('当前预览容器限制了 MediaRecorder 录制，建议使用「复制完整 HTML」在本地浏览器导出');
+        }
+      });
+
+      // Kick off 60fps Studio Engine on Window Load
+      window.addEventListener('load', () => {
+        syncTrimSlidersUI();
+        requestAnimationFrame(renderCompositeFrame);
+      });
+    })();
+  </script>
+</body>
+</html>
