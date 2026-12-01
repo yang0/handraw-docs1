@@ -1,0 +1,1547 @@
+<!DOCTYPE html>
+<html lang="zh-cn" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>图片混淆 - 专业版</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <style>
+        :root {
+            --bg-gradient-1: #4f46e5;
+            --bg-gradient-2: #ec4899;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.5);
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --accent: #4f46e5;
+            --accent-hover: #4338ca;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --radius-lg: 24px;
+            --radius-md: 12px;
+            --shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --glass-bg: rgba(30, 41, 59, 0.7);
+                --glass-border: rgba(255, 255, 255, 0.1);
+                --text-primary: #f8fafc;
+                --text-secondary: #94a3b8;
+                --accent: #6366f1;
+                --accent-hover: #818cf8;
+            }
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; outline: none; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            background: #0f172a;
+            color: var(--text-primary);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .bg-orb {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(80px);
+            z-index: -1;
+            animation: float 10s infinite ease-in-out;
+            opacity: 0.6;
+        }
+        .orb-1 { width: 400px; height: 400px; background: var(--bg-gradient-1); top: -100px; left: -100px; }
+        .orb-2 { width: 300px; height: 300px; background: var(--bg-gradient-2); bottom: -50px; right: -50px; animation-delay: -5s; }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0); }
+            50% { transform: translate(30px, 50px); }
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            padding: 2rem 1.5rem;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        h1 {
+            font-size: 2.2rem;
+            font-weight: 700;
+            margin-bottom: 0.5rem;
+            letter-spacing: -0.025em;
+        }
+
+        .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+            max-width: 500px;
+            margin: 0 auto;
+            line-height: 1.5;
+        }
+
+        /* 模式切换 */
+        .mode-tabs {
+            display: flex;
+            justify-content: center;
+            gap: 0;
+            margin-bottom: 1.5rem;
+            background: rgba(0,0,0,0.05);
+            border-radius: var(--radius-md);
+            padding: 4px;
+        }
+        .mode-tab {
+            flex: 1;
+            max-width: 200px;
+            padding: 0.6rem 1.2rem;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+        }
+        .mode-tab.active {
+            background: var(--accent);
+            color: white;
+            box-shadow: 0 2px 8px rgba(79, 70, 229, 0.3);
+        }
+
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: var(--radius-lg);
+            padding: 2rem;
+            box-shadow: var(--shadow);
+            transition: transform 0.3s ease;
+        }
+
+        /* 单张模式 */
+        .single-mode { display: block; }
+        .batch-mode { display: none; }
+        body[data-mode="batch"] .single-mode { display: none; }
+        body[data-mode="batch"] .batch-mode { display: block; }
+
+        /* 图片预览区 */
+        .preview-box {
+            width: 100%;
+            min-height: 350px;
+            border: 2px dashed var(--glass-border);
+            border-radius: var(--radius-md);
+            background: rgba(0,0,0,0.05);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 2rem;
+        }
+        .preview-box:hover { background: rgba(0,0,0,0.08); border-color: var(--accent); }
+        .preview-box.drag-over { background: rgba(99, 102, 241, 0.1); border-color: var(--accent); transform: scale(1.01); }
+        .preview-box img {
+            max-width: 100%;
+            max-height: 60vh;
+            object-fit: contain;
+            display: none;
+            border-radius: 8px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transition: filter 0.2s;
+        }
+        .upload-hint { text-align: center; color: var(--text-secondary); pointer-events: none; }
+        .upload-icon { width: 48px; height: 48px; margin-bottom: 1rem; opacity: 0.6; color: var(--text-primary); }
+
+        .compare-badge {
+            position: absolute;
+            bottom: 16px;
+            background: rgba(0,0,0,0.7);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            backdrop-filter: blur(4px);
+            opacity: 0;
+            transition: opacity 0.3s;
+            pointer-events: auto;
+            cursor: pointer;
+            user-select: none;
+            z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .compare-badge:active { background: rgba(0,0,0,0.9); }
+        .preview-box:hover .img-active + .compare-badge { opacity: 1; }
+
+        /* 按钮组 */
+        .action-bar {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .btn {
+            border: none;
+            padding: 0.85rem 1.5rem;
+            border-radius: var(--radius-md);
+            font-weight: 600;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+            overflow: hidden;
+        }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; filter: grayscale(1); }
+        .btn:active:not(:disabled) { transform: scale(0.96); }
+        .btn-primary { background: var(--accent); color: white; box-shadow: 0 4px 6px -1px rgba(79, 70, 229, 0.3); }
+        .btn-primary:hover:not(:disabled) { background: var(--accent-hover); box-shadow: 0 10px 15px -3px rgba(79, 70, 229, 0.4); }
+        .btn-secondary { background: rgba(255,255,255,0.1); color: var(--text-primary); border: 1px solid var(--glass-border); }
+        .btn-secondary:hover:not(:disabled) { background: rgba(255,255,255,0.2); }
+        .btn-danger { background: rgba(239, 68, 68, 0.1); color: var(--danger); }
+        .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.2); }
+        .btn-success { background: var(--success); color: white; box-shadow: 0 4px 6px -1px rgba(34, 197, 94, 0.3); }
+        .btn-success:hover:not(:disabled) { background: #16a34a; box-shadow: 0 10px 15px -3px rgba(34, 197, 94, 0.4); }
+
+        /* 批量模式 - 上传区 */
+        .batch-upload-zone {
+            width: 100%;
+            min-height: 180px;
+            border: 2px dashed var(--glass-border);
+            border-radius: var(--radius-md);
+            background: rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 1.5rem;
+            position: relative;
+        }
+        .batch-upload-zone:hover { background: rgba(0,0,0,0.08); border-color: var(--accent); }
+        .batch-upload-zone.drag-over { background: rgba(99, 102, 241, 0.1); border-color: var(--accent); transform: scale(1.01); }
+        .batch-upload-zone .upload-hint { pointer-events: none; }
+
+        /* 批量进度条 */
+        .batch-progress {
+            margin-bottom: 1.5rem;
+            display: none;
+        }
+        .batch-progress.active { display: block; }
+        .progress-bar-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(0,0,0,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--bg-gradient-2));
+            border-radius: 4px;
+            transition: width 0.3s ease;
+            width: 0%;
+        }
+        .progress-text {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 6px;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+        }
+
+        /* 批量图片网格 */
+        .batch-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 12px;
+            margin-bottom: 1.5rem;
+            max-height: 500px;
+            overflow-y: auto;
+            padding: 4px;
+        }
+        .batch-grid:empty::after {
+            content: "尚未添加图片";
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .batch-item {
+            position: relative;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            background: rgba(0,0,0,0.05);
+            border: 2px solid transparent;
+            transition: all 0.2s;
+            aspect-ratio: 1;
+        }
+        .batch-item:hover { border-color: var(--accent); transform: translateY(-2px); }
+        .batch-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .batch-item .status-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.5);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .batch-item:hover .status-overlay { opacity: 1; }
+        .batch-item .status-badge {
+            background: rgba(0,0,0,0.8);
+            color: white;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+        .batch-item .status-badge.pending { background: rgba(100, 116, 139, 0.9); }
+        .batch-item .status-badge.processing { background: rgba(245, 158, 11, 0.9); }
+        .batch-item .status-badge.done { background: rgba(34, 197, 94, 0.9); }
+        .batch-item .status-badge.error { background: rgba(239, 68, 68, 0.9); }
+
+        .batch-item .processing-spinner {
+            position: absolute;
+            inset: 0;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.4);
+        }
+        .batch-item.processing .processing-spinner { display: flex; }
+        .batch-item .processing-spinner .mini-spinner {
+            width: 28px; height: 28px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        .batch-item .remove-btn {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            width: 24px;
+            height: 24px;
+            border: none;
+            border-radius: 50%;
+            background: rgba(239, 68, 68, 0.9);
+            color: white;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 0;
+            transition: opacity 0.2s;
+            z-index: 5;
+        }
+        .batch-item:hover .remove-btn { opacity: 1; }
+
+        .batch-item .filename-label {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(transparent, rgba(0,0,0,0.7));
+            color: white;
+            font-size: 0.7rem;
+            padding: 8px 6px 4px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* 历史记录 */
+        .history-section {
+            margin-top: 2rem;
+            border-top: 1px solid var(--glass-border);
+            padding-top: 1.5rem;
+        }
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+            font-size: 0.9rem;
+            color: var(--text-secondary);
+        }
+        .history-btn { cursor: pointer; font-size: 0.8rem; text-decoration: underline; }
+        .history-scroll {
+            display: flex;
+            gap: 12px;
+            overflow-x: auto;
+            padding-bottom: 8px;
+            scrollbar-width: thin;
+        }
+        .history-thumb {
+            flex: 0 0 80px;
+            height: 80px;
+            border-radius: 12px;
+            overflow: hidden;
+            cursor: pointer;
+            border: 2px solid transparent;
+            background: rgba(0,0,0,0.1);
+            transition: all 0.2s;
+        }
+        .history-thumb:hover { border-color: var(--accent); transform: translateY(-2px); }
+        .history-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+        /* 加载动画 */
+        .loading-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.6);
+            backdrop-filter: blur(4px);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            border-radius: var(--radius-md);
+        }
+        .spinner {
+            width: 40px; height: 40px;
+            border: 3px solid rgba(255,255,255,0.3);
+            border-top-color: #fff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 0.8rem;
+        }
+        .loading-text { color: white; font-size: 0.9rem; font-weight: 500; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* Toast */
+        #toast-container {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            background: rgba(30, 41, 59, 0.9);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            opacity: 0;
+            animation: slideIn 0.3s forwards;
+            backdrop-filter: blur(8px);
+            max-width: 90vw;
+        }
+        @keyframes slideIn {
+            from { transform: translateY(-20px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        @keyframes fadeOut { to { opacity: 0; transform: translateY(-10px); } }
+
+        @media (max-width: 600px) {
+            .container { padding: 1rem; }
+            .card { padding: 1.5rem; }
+            .preview-box { min-height: 250px; }
+            .btn { flex: 1; justify-content: center; font-size: 0.9rem; padding: 0.7rem; }
+            .batch-grid { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
+        }
+
+        /* Bilibili 角标容器 */
+        .bili-corner {
+            position: fixed;
+            top: 16px;
+            left: 16px;
+            z-index: 999;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 小电视图标 */
+        .bili-badge {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            padding: 6px;
+            background: rgba(30, 41, 59, 0.85);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            border-radius: 50%;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            position: relative;
+        }
+        .bili-badge:hover {
+            background: rgba(30, 41, 59, 0.95);
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+        .bili-badge svg {
+            width: 26px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+
+        /* 手指图标 - 上下晃动 */
+        .finger-hint {
+            font-size: 22px;
+            line-height: 1;
+            margin-top: 2px;
+            animation: fingerBounce 0.8s ease-in-out infinite;
+            filter: drop-shadow(0 1px 2px rgba(0,0,0,0.3));
+            user-select: none;
+        }
+        @keyframes fingerBounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(6px); }
+        }
+
+        /* 泡泡弹窗 */
+        .bili-bubble {
+            position: absolute;
+            top: 50%;
+            left: calc(100% + 12px);
+            transform: translateY(-50%) scale(0);
+            transform-origin: left center;
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #fff;
+            padding: 10px 16px;
+            border-radius: 14px;
+            font-size: 0.78rem;
+            font-weight: 500;
+            white-space: nowrap;
+            width: max-content;
+            max-width: 350px;
+            line-height: 1.5;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            animation: bubbleAutoPop 10s infinite;
+        }
+        @keyframes bubbleAutoPop {
+            0%, 50% { opacity: 0; transform: translateY(-50%) scale(0); }
+            55% { opacity: 1; transform: translateY(-50%) scale(1); }
+            95% { opacity: 1; transform: translateY(-50%) scale(1); }
+            100% { opacity: 0; transform: translateY(-50%) scale(0); }
+        }
+        /* 泡泡小尖角 */
+        .bili-bubble::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            right: 100%;
+            transform: translateY(-50%);
+            border: 7px solid transparent;
+            border-right-color: rgba(30, 41, 59, 0.95);
+        }
+        .bili-badge:hover .bili-bubble {
+            opacity: 1;
+            transform: translateY(-50%) scale(1);
+            animation-play-state: paused;
+        }
+        @media (max-width: 600px) {
+            .bili-badge { width: 38px; height: 38px; }
+            .bili-badge svg { width: 22px; height: 22px; }
+            .finger-hint { font-size: 18px; }
+            .rh-badge { width: 38px; height: 38px; }
+            .rh-badge svg { width: 22px; height: 22px; }
+        }
+
+        /* RunningHub 徽标组 */
+        .rh-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .rh-badge {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 3px;
+            text-decoration: none;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+        .rh-badge:hover {
+            transform: translateY(-1px);
+        }
+        .rh-badge .rh-bubble {
+            position: absolute;
+            top: 50%;
+            left: calc(100% + 12px);
+            transform: translateY(-50%) scale(0);
+            transform-origin: left center;
+            background: rgba(30, 41, 59, 0.95);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            color: #fff;
+            padding: 8px 14px;
+            border-radius: 12px;
+            font-size: 0.72rem;
+            font-weight: 500;
+            white-space: nowrap;
+            line-height: 1.4;
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            pointer-events: none;
+            z-index: 10;
+        }
+        .rh-badge .rh-bubble::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            right: 100%;
+            transform: translateY(-50%);
+            border: 6px solid transparent;
+            border-right-color: rgba(30, 41, 59, 0.95);
+        }
+        .rh-badge:hover .rh-bubble {
+            opacity: 1;
+            transform: translateY(-50%) scale(1);
+        }
+        .rh-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 42px;
+            height: 42px;
+            border-radius: 12px;
+            background: #000;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+        .rh-badge:hover .rh-icon {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+        }
+        .rh-icon svg {
+            width: 28px;
+            height: 28px;
+            flex-shrink: 0;
+        }
+        .rh-label {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: rgba(30, 41, 59, 0.8);
+            background: rgba(255, 255, 255, 0.7);
+            backdrop-filter: blur(4px);
+            padding: 1px 8px;
+            border-radius: 8px;
+            line-height: 1.4;
+        }
+        @media (prefers-color-scheme: dark) {
+            .rh-label {
+                color: rgba(248, 250, 252, 0.9);
+                background: rgba(30, 41, 59, 0.7);
+            }
+        }
+    </style>
+</head>
+<body data-mode="single">
+
+    <div class="bili-corner">
+        <a class="bili-badge" href="https://space.bilibili.com/429876830" target="_blank" rel="noopener noreferrer" title="关注我的B站主页">
+            <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                <path d="M17.813 4.653h.854c1.51.054 2.769.578 3.773 1.574 1.004.995 1.524 2.249 1.56 3.76v7.36c-.036 1.51-.556 2.769-1.56 3.773s-2.262 1.524-3.773 1.56H5.333c-1.51-.036-2.769-.556-3.773-1.56S.036 18.858 0 17.347v-7.36c.036-1.511.556-2.765 1.56-3.76 1.004-.996 2.262-1.52 3.773-1.574h.774l-1.174-1.12a1.234 1.234 0 0 1-.373-.906c0-.356.124-.658.373-.907l.027-.027c.267-.249.573-.373.92-.373.347 0 .653.124.92.373L9.653 4.44c.071.071.134.142.187.213h4.267a.836.836 0 0 1 .16-.213l2.853-2.747c.267-.249.573-.373.92-.373.347 0 .662.151.929.4.267.249.391.551.391.907 0 .355-.124.657-.373.906zM5.333 7.24c-.746.018-1.373.276-1.88.773-.506.498-.769 1.13-.786 1.894v7.52c.017.764.28 1.395.786 1.893.507.498 1.134.756 1.88.773h13.334c.746-.017 1.373-.275 1.88-.773.506-.498.769-1.129.786-1.893v-7.52c-.017-.765-.28-1.396-.786-1.894-.507-.497-1.134-.755-1.88-.773zM8 11.107c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c0-.373.129-.689.386-.947.258-.257.574-.386.947-.386zm8 0c.373 0 .684.124.933.373.25.249.383.569.4.96v1.173c-.017.391-.15.711-.4.96-.249.25-.56.374-.933.374s-.684-.125-.933-.374c-.25-.249-.383-.569-.4-.96V12.44c.017-.391.15-.711.4-.96.249-.249.56-.373.933-.373Z" fill="#FB7299"/>
+            </svg>
+            <div class="bili-bubble">版本更新，更多小工具，工具定制，<br>尽在Bilibili主页！关注猎鲸狐，不迷路！</div>
+        </a>
+        <div class="finger-hint">👆</div>
+
+        <!-- RunningHub 徽标 -->
+        <div class="rh-group">
+            <a class="rh-badge" href="https://www.runninghub.cn/?inviteCode=rh-v1583" target="_blank" rel="noopener noreferrer" title="RunningHub 国内版">
+                <div class="rh-icon">
+                    <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="32" height="32" rx="8" fill="#000"/>
+                        <path d="M10 8v16h3.2v-5.2h3.1l2.9 5.2H22.4l-3.3-5.7c1.7-0.8 2.8-2.4 2.8-4.5 0-3-2.2-5-5.5-5H10zm3.2 2.8h3c1.4 0 2.3 0.8 2.3 2.2s-0.9 2.2-2.3 2.2h-3v-4.4z" fill="url(#rh-grad-cn)"/>
+                        <defs>
+                            <linearGradient id="rh-grad-cn" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stop-color="#CCFF00"/>
+                                <stop offset="1" stop-color="#A3E635"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <span class="rh-label">国内</span>
+                <div class="rh-bubble">使用此链接注册送1000积分！</div>
+            </a>
+            <a class="rh-badge" href="https://www.runninghub.ai/zh-cn/?inviteCode=rh-v1583" target="_blank" rel="noopener noreferrer" title="RunningHub 国外版">
+                <div class="rh-icon">
+                    <svg viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg">
+                        <rect width="32" height="32" rx="8" fill="#000"/>
+                        <path d="M10 8v16h3.2v-5.2h3.1l2.9 5.2H22.4l-3.3-5.7c1.7-0.8 2.8-2.4 2.8-4.5 0-3-2.2-5-5.5-5H10zm3.2 2.8h3c1.4 0 2.3 0.8 2.3 2.2s-0.9 2.2-2.3 2.2h-3v-4.4z" fill="url(#rh-grad-global)"/>
+                        <defs>
+                            <linearGradient id="rh-grad-global" x1="0" y1="0" x2="0" y2="1">
+                                <stop offset="0" stop-color="#CCFF00"/>
+                                <stop offset="1" stop-color="#A3E635"/>
+                            </linearGradient>
+                        </defs>
+                    </svg>
+                </div>
+                <span class="rh-label">国外</span>
+                <div class="rh-bubble">使用此链接注册送1000积分！</div>
+            </a>
+        </div>
+    </div>
+
+    <div class="bg-orb orb-1"></div>
+    <div class="bg-orb orb-2"></div>
+    <div id="toast-container"></div>
+
+    <div class="container">
+        <header>
+            <h1>图片混淆批量版V1.0</h1>
+            <p class="subtitle">基于 Gilbert 曲线的无损像素重排技术<br>本地处理，安全隐私，支持一键还原</p>
+        </header>
+
+        <!-- 模式切换 -->
+        <div class="mode-tabs">
+            <button class="mode-tab active" id="tab-single">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                单张模式
+            </button>
+            <button class="mode-tab" id="tab-batch">
+                <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h12a2 2 0 012 2v12a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM4 10h16M10 4v16"/></svg>
+                批量模式
+            </button>
+        </div>
+
+        <div class="card">
+            <!-- ==================== 单张模式 ==================== -->
+            <div class="single-mode">
+                <div class="preview-box" id="drop-zone">
+                    <input type="file" id="file-input" accept="image/*" style="display: none;">
+                    <div class="upload-hint" id="upload-hint">
+                        <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                        <p style="font-weight: 600;">点击或拖拽图片到这里</p>
+                        <p style="font-size: 0.8rem; opacity: 0.7; margin-top: 4px;">支持 PNG, JPG (建议 PNG)</p>
+                    </div>
+                    <img id="display-img" alt="Preview">
+                    <div class="compare-badge" id="compare-badge">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"></path></svg>
+                        按住对比原图
+                    </div>
+                    <div class="loading-overlay" id="loading-overlay">
+                        <div class="spinner"></div>
+                        <div class="loading-text" id="loading-text">正在处理...</div>
+                    </div>
+                </div>
+                <div class="action-bar">
+                    <button class="btn btn-primary" id="btn-enc" disabled>
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                        混淆
+                    </button>
+                    <button class="btn btn-primary" id="btn-dec" disabled>
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path></svg>
+                        解混淆
+                    </button>
+                    <button class="btn btn-secondary" id="btn-restore" disabled>
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+                        还原原图
+                    </button>
+                    <button class="btn btn-secondary" id="btn-save" disabled>
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        保存结果
+                    </button>
+                </div>
+            </div>
+
+            <!-- ==================== 批量模式 ==================== -->
+            <div class="batch-mode">
+                <div class="batch-upload-zone" id="batch-drop-zone">
+                    <input type="file" id="batch-file-input" accept="image/*" multiple style="display: none;">
+                    <div class="upload-hint">
+                        <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                        <p style="font-weight: 600;">点击或拖拽多张图片到这里</p>
+                        <p style="font-size: 0.8rem; opacity: 0.7; margin-top: 4px;">支持 PNG, JPG (建议 PNG)，可同时选择多张</p>
+                    </div>
+                </div>
+
+                <!-- 进度条 -->
+                <div class="batch-progress" id="batch-progress">
+                    <div class="progress-bar-track">
+                        <div class="progress-bar-fill" id="progress-fill"></div>
+                    </div>
+                    <div class="progress-text">
+                        <span id="progress-label">准备中...</span>
+                        <span id="progress-count">0 / 0</span>
+                    </div>
+                </div>
+
+                <!-- 图片网格 -->
+                <div class="batch-grid" id="batch-grid"></div>
+
+                <!-- 批量操作按钮 -->
+                <div class="action-bar">
+                    <button class="btn btn-primary" id="btn-batch-enc" disabled>
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                        批量混淆
+                    </button>
+                    <button class="btn btn-primary" id="btn-batch-dec" disabled>
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path></svg>
+                        批量解混淆
+                    </button>
+                    <button class="btn btn-success" id="btn-batch-download" disabled>
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        打包下载 (ZIP)
+                    </button>
+                    <button class="btn btn-success" id="btn-batch-download-individual" disabled>
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M8 8l4-4m0 0l4 4m-4-4v12"></path></svg>
+                        批量下载
+                    </button>
+                    <button class="btn btn-danger" id="btn-batch-clear" disabled>
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                        清空列表
+                    </button>
+                </div>
+            </div>
+
+            <!-- 历史记录 (共用) -->
+            <div class="history-section">
+                <div class="history-header">
+                    <span>最近记录 (本地)</span>
+                    <span class="history-btn" id="clear-history">清空</span>
+                </div>
+                <div class="history-scroll" id="history-list"><div style="color:var(--text-secondary);font-size:0.8rem;padding:0 10px;">暂无记录</div></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== Worker 代码 ==================== -->
+    <script id="worker-code" type="javascript/worker">
+        function gilbert2d(width, height) {
+            const coordinates = [];
+            if (width >= height) {
+                generate2d(0, 0, width, 0, 0, height, coordinates);
+            } else {
+                generate2d(0, 0, 0, height, width, 0, coordinates);
+            }
+            return coordinates;
+        }
+
+        function generate2d(x, y, ax, ay, bx, by, coordinates) {
+            const w = Math.abs(ax + ay);
+            const h = Math.abs(bx + by);
+            const dax = Math.sign(ax), day = Math.sign(ay);
+            const dbx = Math.sign(bx), dby = Math.sign(by);
+
+            if (h === 1) {
+                for (let i = 0; i < w; i++) { coordinates.push([x, y]); x += dax; y += day; }
+                return;
+            }
+            if (w === 1) {
+                for (let i = 0; i < h; i++) { coordinates.push([x, y]); x += dbx; y += dby; }
+                return;
+            }
+
+            let ax2 = Math.floor(ax / 2), ay2 = Math.floor(ay / 2);
+            let bx2 = Math.floor(bx / 2), by2 = Math.floor(by / 2);
+
+            if (2 * w > 3 * h) {
+                if ((Math.abs(ax2 + ay2) % 2) && (w > 2)) { ax2 += dax; ay2 += day; }
+                generate2d(x, y, ax2, ay2, bx, by, coordinates);
+                generate2d(x + ax2, y + ay2, ax - ax2, ay - ay2, bx, by, coordinates);
+            } else {
+                if ((Math.abs(bx2 + by2) % 2) && (h > 2)) { bx2 += dbx; by2 += dby; }
+                generate2d(x, y, bx2, by2, ax2, ay2, coordinates);
+                generate2d(x + bx2, y + by2, ax, ay, bx - bx2, by - by2, coordinates);
+                generate2d(x + (ax - dax) + (bx2 - dbx), y + (ay - day) + (by2 - dby),
+                    -bx2, -by2, -(ax - ax2), -(ay - ay2), coordinates);
+            }
+        }
+
+        self.onmessage = function(e) {
+            try {
+                const { type, imageData, width, height } = e.data;
+                const curve = gilbert2d(width, height);
+                const totalPixels = width * height;
+                const offset = Math.floor((Math.sqrt(5) - 1) / 2 * totalPixels) % totalPixels;
+
+                const newBuffer = new Uint8ClampedArray(imageData.data.length);
+                const originalData = imageData.data;
+
+                for(let i = 0; i < totalPixels; i++){
+                    let srcIdx, destIdx;
+                    if (type === 'encrypt') {
+                        const p1 = curve[i];
+                        const p2 = curve[(i + offset) % totalPixels];
+                        srcIdx = 4 * (p1[0] + p1[1] * width);
+                        destIdx = 4 * (p2[0] + p2[1] * width);
+                    } else {
+                        const p1 = curve[(i + offset) % totalPixels];
+                        const p2 = curve[i];
+                        srcIdx = 4 * (p1[0] + p1[1] * width);
+                        destIdx = 4 * (p2[0] + p2[1] * width);
+                    }
+                    newBuffer[destIdx] = originalData[srcIdx];
+                    newBuffer[destIdx+1] = originalData[srcIdx+1];
+                    newBuffer[destIdx+2] = originalData[srcIdx+2];
+                    newBuffer[destIdx+3] = originalData[srcIdx+3];
+                }
+                self.postMessage({ success: true, buffer: newBuffer }, [newBuffer.buffer]);
+            } catch (err) {
+                self.postMessage({ success: false, error: err.message });
+            }
+        };
+    </script>
+
+    <script>
+        // ==================== Toast 提示 ====================
+        const Toast = {
+            show(message, type = 'info') {
+                const container = document.getElementById('toast-container');
+                const el = document.createElement('div');
+                el.className = 'toast';
+                let icon = '';
+                if(type === 'success') icon = '<svg width="16" height="16" fill="none" stroke="#4ade80" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>';
+                else if(type === 'error') icon = '<svg width="16" height="16" fill="none" stroke="#f87171" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>';
+                el.innerHTML = `${icon}<span>${message}</span>`;
+                container.appendChild(el);
+                setTimeout(() => {
+                    el.style.animation = 'fadeOut 0.3s forwards';
+                    setTimeout(() => el.remove(), 300);
+                }, 3000);
+            }
+        };
+
+        // ==================== IndexedDB 历史记录 ====================
+        const DB_CONFIG = { name: "ImgObfuscatorDB", store: "history" };
+        const dbApi = {
+            async getDB() {
+                return new Promise((resolve, reject) => {
+                    const req = indexedDB.open(DB_CONFIG.name, 1);
+                    req.onupgradeneeded = e => {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(DB_CONFIG.store))
+                            db.createObjectStore(DB_CONFIG.store, { keyPath: "id", autoIncrement: true });
+                    };
+                    req.onsuccess = e => resolve(e.target.result);
+                    req.onerror = e => reject(e);
+                });
+            },
+            async add(blob) {
+                const db = await this.getDB();
+                const tx = db.transaction(DB_CONFIG.store, "readwrite");
+                const store = tx.objectStore(DB_CONFIG.store);
+                const keys = await new Promise(res => store.getAllKeys().onsuccess = e => res(e.target.result));
+                if (keys.length >= 6) store.delete(keys[0]);
+                store.add({ blob, date: Date.now() });
+            },
+            async getAll() {
+                const db = await this.getDB();
+                return new Promise(resolve => {
+                    const tx = db.transaction(DB_CONFIG.store, "readonly");
+                    tx.objectStore(DB_CONFIG.store).getAll().onsuccess = e => resolve(e.target.result);
+                });
+            },
+            async clear() {
+                const db = await this.getDB();
+                const tx = db.transaction(DB_CONFIG.store, "readwrite");
+                tx.objectStore(DB_CONFIG.store).clear().oncomplete = () => Toast.show("记录已清空");
+            }
+        };
+
+        // ==================== Worker 初始化 ====================
+        const workerBlob = new Blob([document.getElementById('worker-code').textContent], { type: "text/javascript" });
+        const worker = new Worker(URL.createObjectURL(workerBlob));
+
+        // ==================== DOM 元素 ====================
+        const els = {
+            // 模式切换
+            tabSingle: document.getElementById('tab-single'),
+            tabBatch: document.getElementById('tab-batch'),
+            // 单张模式
+            dropZone: document.getElementById('drop-zone'),
+            fileInput: document.getElementById('file-input'),
+            img: document.getElementById('display-img'),
+            hint: document.getElementById('upload-hint'),
+            btns: {
+                enc: document.getElementById('btn-enc'),
+                dec: document.getElementById('btn-dec'),
+                restore: document.getElementById('btn-restore'),
+                save: document.getElementById('btn-save')
+            },
+            overlay: document.getElementById('loading-overlay'),
+            loadingText: document.getElementById('loading-text'),
+            historyList: document.getElementById('history-list'),
+            clearHistory: document.getElementById('clear-history'),
+            // 批量模式
+            batchDropZone: document.getElementById('batch-drop-zone'),
+            batchFileInput: document.getElementById('batch-file-input'),
+            batchGrid: document.getElementById('batch-grid'),
+            batchProgress: document.getElementById('batch-progress'),
+            progressFill: document.getElementById('progress-fill'),
+            progressLabel: document.getElementById('progress-label'),
+            progressCount: document.getElementById('progress-count'),
+            batchBtns: {
+                enc: document.getElementById('btn-batch-enc'),
+                dec: document.getElementById('btn-batch-dec'),
+                download: document.getElementById('btn-batch-download'),
+                downloadIndividual: document.getElementById('btn-batch-download-individual'),
+                clear: document.getElementById('btn-batch-clear')
+            }
+        };
+
+        // ==================== 单张模式状态 ====================
+        let state = {
+            originalBlob: null,
+            currentUrl: null,
+            isProcessing: false
+        };
+
+        // ==================== 批量模式状态 ====================
+        let batchState = {
+            items: [],        // { id, file, name, url, status, resultBlob, resultUrl }
+            isProcessing: false,
+            nextId: 0
+        };
+
+        // ==================== 初始化 ====================
+        (async function init() {
+            bindSingleEvents();
+            bindBatchEvents();
+            bindModeTabs();
+            renderHistory();
+        })();
+
+        // ==================== 模式切换 ====================
+        function bindModeTabs() {
+            els.tabSingle.onclick = () => switchMode('single');
+            els.tabBatch.onclick = () => switchMode('batch');
+        }
+        function switchMode(mode) {
+            document.body.setAttribute('data-mode', mode);
+            els.tabSingle.classList.toggle('active', mode === 'single');
+            els.tabBatch.classList.toggle('active', mode === 'batch');
+        }
+
+        // ==================== 单张模式事件绑定 ====================
+        function bindSingleEvents() {
+            els.dropZone.onclick = () => els.fileInput.click();
+            els.dropZone.ondragover = e => { e.preventDefault(); els.dropZone.classList.add('drag-over'); };
+            els.dropZone.ondragleave = () => els.dropZone.classList.remove('drag-over');
+            els.dropZone.ondrop = e => {
+                e.preventDefault();
+                els.dropZone.classList.remove('drag-over');
+                if(e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]);
+            };
+            els.fileInput.onchange = e => { if(e.target.files[0]) handleFile(e.target.files[0]); };
+
+            els.btns.enc.onclick = () => singleProcess('encrypt');
+            els.btns.dec.onclick = () => singleProcess('decrypt');
+            els.btns.restore.onclick = () => {
+                if(state.originalBlob) loadImage(state.originalBlob);
+                Toast.show("已还原至原始图片");
+            };
+            els.btns.save.onclick = download;
+
+            // 长按对比 - 绑定到独立的徽标元素
+            const startCompare = () => { if(state.originalBlob && !state.isProcessing) els.img.src = URL.createObjectURL(state.originalBlob); };
+            const endCompare = () => { if(state.currentUrl && !state.isProcessing) els.img.src = state.currentUrl; };
+            const compareBadge = document.getElementById('compare-badge');
+            compareBadge.onmousedown = e => { e.preventDefault(); e.stopPropagation(); startCompare(); };
+            compareBadge.onmouseup = e => { e.stopPropagation(); endCompare(); };
+            compareBadge.onmouseleave = endCompare;
+            compareBadge.ontouchstart = e => { e.preventDefault(); e.stopPropagation(); startCompare(); };
+            compareBadge.ontouchend = e => { e.stopPropagation(); endCompare(); };
+            compareBadge.onclick = e => { e.stopPropagation(); };
+
+            els.clearHistory.onclick = async () => { await dbApi.clear(); renderHistory(); };
+        }
+
+        async function handleFile(file) {
+            if(!file.type.startsWith('image/')) return Toast.show("请上传图片文件", "error");
+            state.originalBlob = file;
+            loadImage(file);
+            await dbApi.add(file);
+            renderHistory();
+            Toast.show("图片加载成功", "success");
+        }
+
+        function loadImage(blob) {
+            if(state.currentUrl) URL.revokeObjectURL(state.currentUrl);
+            state.currentUrl = URL.createObjectURL(blob);
+            els.img.src = state.currentUrl;
+            els.img.style.display = 'block';
+            els.img.classList.add('img-active');
+            els.hint.style.display = 'none';
+            Object.values(els.btns).forEach(btn => btn.disabled = false);
+        }
+
+        function singleProcess(type) {
+            if(state.isProcessing) return;
+            setLoading(true, type === 'encrypt' ? '正在混淆像素...' : '正在解密像素...');
+            const img = new Image();
+            img.src = state.currentUrl;
+            img.onload = () => {
+                const cvs = document.createElement('canvas');
+                cvs.width = img.naturalWidth;
+                cvs.height = img.naturalHeight;
+                const ctx = cvs.getContext('2d');
+                ctx.drawImage(img, 0, 0);
+                worker.postMessage({
+                    type,
+                    imageData: ctx.getImageData(0, 0, cvs.width, cvs.height),
+                    width: cvs.width, height: cvs.height,
+                    _batch: false
+                });
+            };
+        }
+
+        // Worker 消息处理（统一处理单张和批量）
+        worker.onmessage = async e => {
+            const { success, buffer, error } = e.data;
+            if (e.data._batchId !== undefined) {
+                // 批量模式回调
+                handleBatchWorkerResult(e.data);
+                return;
+            }
+            // 单张模式回调
+            if(success) {
+                const cvs = document.createElement('canvas');
+                cvs.width = els.img.naturalWidth;
+                cvs.height = els.img.naturalHeight;
+                const ctx = cvs.getContext('2d');
+                ctx.putImageData(new ImageData(buffer, cvs.width, cvs.height), 0, 0);
+                cvs.toBlob(blob => {
+                    loadImage(blob);
+                    setLoading(false);
+                    Toast.show("处理完成", "success");
+                }, 'image/png');
+            } else {
+                setLoading(false);
+                Toast.show("处理失败: " + error, "error");
+            }
+        };
+
+        function setLoading(isLoading, text) {
+            state.isProcessing = isLoading;
+            els.overlay.style.display = isLoading ? 'flex' : 'none';
+            els.loadingText.textContent = text;
+            Object.values(els.btns).forEach(btn => btn.disabled = isLoading);
+        }
+
+        function download() {
+            if(!state.currentUrl) return;
+            const a = document.createElement('a');
+            a.href = state.currentUrl;
+            a.download = `obfuscated_${Date.now()}.png`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            Toast.show("已开始下载 (PNG格式)", "success");
+        }
+
+        // ==================== 批量模式事件绑定 ====================
+        function bindBatchEvents() {
+            els.batchDropZone.onclick = () => els.batchFileInput.click();
+            els.batchDropZone.ondragover = e => { e.preventDefault(); els.batchDropZone.classList.add('drag-over'); };
+            els.batchDropZone.ondragleave = () => els.batchDropZone.classList.remove('drag-over');
+            els.batchDropZone.ondrop = e => {
+                e.preventDefault();
+                els.batchDropZone.classList.remove('drag-over');
+                const files = Array.from(e.dataTransfer.files).filter(f => f.type.startsWith('image/'));
+                if (files.length) addBatchFiles(files);
+            };
+            els.batchFileInput.onchange = e => {
+                const files = Array.from(e.target.files).filter(f => f.type.startsWith('image/'));
+                if (files.length) addBatchFiles(files);
+                e.target.value = ''; // 允许重复选择同一文件
+            };
+
+            els.batchBtns.enc.onclick = () => batchProcess('encrypt');
+            els.batchBtns.dec.onclick = () => batchProcess('decrypt');
+            els.batchBtns.download.onclick = batchDownloadZip;
+            els.batchBtns.downloadIndividual.onclick = batchDownloadIndividual;
+            els.batchBtns.clear.onclick = clearBatch;
+        }
+
+        function addBatchFiles(files) {
+            files.forEach(file => {
+                batchState.items.push({
+                    id: batchState.nextId++,
+                    file: file,
+                    name: file.name,
+                    url: URL.createObjectURL(file),
+                    status: 'pending',
+                    resultBlob: null,
+                    resultUrl: null,
+                    width: 0,
+                    height: 0
+                });
+            });
+            renderBatchGrid();
+            updateBatchButtons();
+            Toast.show(`已添加 ${files.length} 张图片`, "success");
+        }
+
+        function removeBatchItem(id) {
+            const idx = batchState.items.findIndex(i => i.id === id);
+            if (idx === -1) return;
+            const item = batchState.items[idx];
+            if (item.url) URL.revokeObjectURL(item.url);
+            if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+            batchState.items.splice(idx, 1);
+            renderBatchGrid();
+            updateBatchButtons();
+        }
+
+        function clearBatch() {
+            batchState.items.forEach(item => {
+                if (item.url) URL.revokeObjectURL(item.url);
+                if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+            });
+            batchState.items = [];
+            batchState.isProcessing = false;
+            renderBatchGrid();
+            updateBatchButtons();
+            hideBatchProgress();
+            Toast.show("列表已清空");
+        }
+
+        function renderBatchGrid() {
+            els.batchGrid.innerHTML = '';
+            batchState.items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'batch-item' + (item.status === 'processing' ? ' processing' : '');
+                div.dataset.id = item.id;
+
+                const img = document.createElement('img');
+                // 优先显示处理结果，否则显示原图
+                img.src = item.resultUrl || item.url;
+                div.appendChild(img);
+
+                // 处理中 spinner
+                const spinnerWrap = document.createElement('div');
+                spinnerWrap.className = 'processing-spinner';
+                spinnerWrap.innerHTML = '<div class="mini-spinner"></div>';
+                div.appendChild(spinnerWrap);
+
+                // 状态覆盖层
+                const overlay = document.createElement('div');
+                overlay.className = 'status-overlay';
+                const badge = document.createElement('div');
+                badge.className = 'status-badge ' + item.status;
+                const statusText = { pending: '待处理', processing: '处理中', done: '已完成', error: '错误' };
+                badge.textContent = statusText[item.status] || item.status;
+                overlay.appendChild(badge);
+                div.appendChild(overlay);
+
+                // 文件名
+                const label = document.createElement('div');
+                label.className = 'filename-label';
+                label.textContent = item.name;
+                div.appendChild(label);
+
+                // 删除按钮
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'remove-btn';
+                removeBtn.innerHTML = '<svg width="12" height="12" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M6 18L18 6M6 6l12 12"/></svg>';
+                removeBtn.onclick = (e) => { e.stopPropagation(); removeBatchItem(item.id); };
+                div.appendChild(removeBtn);
+
+                els.batchGrid.appendChild(div);
+            });
+        }
+
+        function updateBatchButtons() {
+            const hasItems = batchState.items.length > 0;
+            const hasResults = batchState.items.some(i => i.status === 'done');
+            els.batchBtns.enc.disabled = !hasItems || batchState.isProcessing;
+            els.batchBtns.dec.disabled = !hasItems || batchState.isProcessing;
+            els.batchBtns.download.disabled = !hasResults || batchState.isProcessing;
+            els.batchBtns.downloadIndividual.disabled = !hasResults || batchState.isProcessing;
+            els.batchBtns.clear.disabled = !hasItems || batchState.isProcessing;
+        }
+
+        // ==================== 批量处理核心 ====================
+        async function batchProcess(type) {
+            if (batchState.isProcessing) return;
+            if (batchState.items.length === 0) return Toast.show("请先添加图片", "error");
+
+            batchState.isProcessing = true;
+            updateBatchButtons();
+
+            // 重置所有待处理项的状态
+            batchState.items.forEach(item => {
+                if (item.status !== 'error') item.status = 'pending';
+            });
+            renderBatchGrid();
+
+            const total = batchState.items.length;
+            let processed = 0;
+            let successCount = 0;
+            let failCount = 0;
+
+            showBatchProgress();
+            updateBatchProgress(0, total, type === 'encrypt' ? '批量混淆中...' : '批量解混淆中...');
+
+            // 逐张处理
+            for (let i = 0; i < batchState.items.length; i++) {
+                const item = batchState.items[i];
+                if (item.status === 'error') { processed++; continue; }
+
+                item.status = 'processing';
+                renderBatchGrid();
+                updateBatchProgress(processed, total, `处理中: ${item.name}`);
+
+                try {
+                    const resultBlob = await processSingleImage(item, type);
+                    // 释放旧的 resultUrl
+                    if (item.resultUrl) URL.revokeObjectURL(item.resultUrl);
+                    item.resultBlob = resultBlob;
+                    item.resultUrl = URL.createObjectURL(resultBlob);
+                    item.status = 'done';
+                    successCount++;
+                } catch (err) {
+                    item.status = 'error';
+                    failCount++;
+                    console.error(`处理 ${item.name} 失败:`, err);
+                }
+
+                processed++;
+                updateBatchProgress(processed, total, `已完成: ${item.name}`);
+                renderBatchGrid();
+            }
+
+            batchState.isProcessing = false;
+            updateBatchButtons();
+
+            const label = type === 'encrypt' ? '混淆' : '解混淆';
+            updateBatchProgress(processed, total, `批量${label}完成 (成功 ${successCount} / 失败 ${failCount})`);
+
+            if (failCount === 0) {
+                Toast.show(`批量${label}完成，共 ${successCount} 张`, "success");
+            } else {
+                Toast.show(`批量${label}完成: 成功 ${successCount} 张, 失败 ${failCount} 张`, "error");
+            }
+        }
+
+        // 处理单张图片（通过 Worker）
+        function processSingleImage(item, type) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.src = item.resultUrl || item.url;
+                img.onload = () => {
+                    const cvs = document.createElement('canvas');
+                    cvs.width = img.naturalWidth;
+                    cvs.height = img.naturalHeight;
+                    const ctx = cvs.getContext('2d');
+                    ctx.drawImage(img, 0, 0);
+
+                    const imageData = ctx.getImageData(0, 0, cvs.width, cvs.height);
+
+                    // 创建临时 worker 处理（避免与主 worker 冲突）
+                    const tmpBlob = new Blob([document.getElementById('worker-code').textContent], { type: "text/javascript" });
+                    const tmpWorker = new Worker(URL.createObjectURL(tmpBlob));
+
+                    tmpWorker.onmessage = e => {
+                        const { success, buffer, error } = e.data;
+                        tmpWorker.terminate();
+                        if (success) {
+                            const outCanvas = document.createElement('canvas');
+                            outCanvas.width = cvs.width;
+                            outCanvas.height = cvs.height;
+                            const outCtx = outCanvas.getContext('2d');
+                            outCtx.putImageData(new ImageData(buffer, cvs.width, cvs.height), 0, 0);
+                            outCanvas.toBlob(blob => {
+                                resolve(blob);
+                            }, 'image/png');
+                        } else {
+                            reject(new Error(error));
+                        }
+                    };
+                    tmpWorker.onerror = err => {
+                        tmpWorker.terminate();
+                        reject(err);
+                    };
+                    tmpWorker.postMessage({
+                        type,
+                        imageData: imageData,
+                        width: cvs.width,
+                        height: cvs.height
+                    });
+                };
+                img.onerror = () => reject(new Error('图片加载失败'));
+            });
+        }
+
+        // ==================== 批量进度条 ====================
+        function showBatchProgress() {
+            els.batchProgress.classList.add('active');
+        }
+        function hideBatchProgress() {
+            els.batchProgress.classList.remove('active');
+        }
+        function updateBatchProgress(done, total, label) {
+            const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+            els.progressFill.style.width = pct + '%';
+            els.progressCount.textContent = `${done} / ${total}`;
+            els.progressLabel.textContent = label || '';
+        }
+
+        // ==================== 批量 ZIP 下载 ====================
+        async function batchDownloadZip() {
+            const doneItems = batchState.items.filter(i => i.status === 'done' && i.resultBlob);
+            if (doneItems.length === 0) return Toast.show("没有可下载的结果", "error");
+
+            const btn = els.batchBtns.download;
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<div class="mini-spinner" style="width:18px;height:18px;border-width:2px;"></div> 打包中...';
+
+            try {
+                const zip = new JSZip();
+                const usedNames = new Set();
+
+                doneItems.forEach(item => {
+                    let name = item.name.replace(/\.[^.]+$/, '') + '_obfuscated.png';
+                    // 避免重名
+                    let finalName = name;
+                    let counter = 1;
+                    while (usedNames.has(finalName)) {
+                        finalName = name.replace(/\.png$/, `_${counter}.png`);
+                        counter++;
+                    }
+                    usedNames.add(finalName);
+                    zip.file(finalName, item.resultBlob);
+                });
+
+                const content = await zip.generateAsync({ type: "blob" }, (metadata) => {
+                    btn.innerHTML = `<div class="mini-spinner" style="width:18px;height:18px;border-width:2px;"></div> 打包 ${metadata.percent.toFixed(0)}%`;
+                });
+
+                const url = URL.createObjectURL(content);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `obfuscated_batch_${Date.now()}.zip`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+
+                Toast.show(`已下载 ${doneItems.length} 张图片 (ZIP)`, "success");
+            } catch (err) {
+                Toast.show("打包下载失败: " + err.message, "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        }
+
+        // ==================== 批量逐张下载 ====================
+        async function batchDownloadIndividual() {
+            const doneItems = batchState.items.filter(i => i.status === 'done' && i.resultBlob);
+            if (doneItems.length === 0) return Toast.show("没有可下载的结果", "error");
+
+            const btn = els.batchBtns.downloadIndividual;
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+
+            const usedNames = new Set();
+            let count = 0;
+
+            for (const item of doneItems) {
+                let name = item.name.replace(/\.[^.]+$/, '') + '_obfuscated.png';
+                let finalName = name;
+                let counter = 1;
+                while (usedNames.has(finalName)) {
+                    finalName = name.replace(/\.png$/, `_${counter}.png`);
+                    counter++;
+                }
+                usedNames.add(finalName);
+
+                btn.innerHTML = `<div class="mini-spinner" style="width:18px;height:18px;border-width:2px;"></div> 下载 ${count + 1}/${doneItems.length}`;
+
+                const url = URL.createObjectURL(item.resultBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = finalName;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                count++;
+
+                // 小延迟，避免浏览器拦截多文件下载
+                await new Promise(r => setTimeout(r, 300));
+            }
+
+            btn.disabled = false;
+            btn.innerHTML = originalHTML;
+            Toast.show(`已逐张下载 ${count} 张图片`, "success");
+        }
+
+        // ==================== 历史记录渲染 ====================
+        async function renderHistory() {
+            const list = await dbApi.getAll();
+            els.historyList.innerHTML = '';
+            if(list.length === 0) {
+                els.historyList.innerHTML = '<div style="color:var(--text-secondary);font-size:0.8rem;padding:0 10px;">暂无记录</div>';
+                return;
+            }
+            [...list].reverse().forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'history-thumb';
+                const img = document.createElement('img');
+                img.src = URL.createObjectURL(item.blob);
+                div.appendChild(img);
+                div.onclick = () => {
+                    state.originalBlob = item.blob;
+                    loadImage(item.blob);
+                    switchMode('single');
+                    Toast.show("已加载历史图片");
+                };
+                els.historyList.appendChild(div);
+            });
+        }
+    </script>
+</body>
+</html>
