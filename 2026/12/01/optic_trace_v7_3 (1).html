@@ -1,0 +1,3071 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>OPTIC // TRACE v7.3 — 百万波前墨流与深度消融工作台</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg-obsidian: #07080d;
+      --bg-panel: #10131d;
+      --emerald: #10b981;
+      --cyan: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-obsidian);
+      color: #f4f4f6;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .font-mono-tech {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    }
+
+    .font-poetic {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+    }
+
+    .safe-top {
+      padding-top: env(safe-area-inset-top, 0px);
+    }
+
+    .safe-bottom {
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    .is-hidden {
+      display: none !important;
+    }
+
+    /* Responsive Breakpoint: <860px Mobile Portrait CapCut Drawer vs >=860px Desktop Split Studio */
+    @media (max-width: 859px) {
+      .app-workspace {
+        flex-direction: column;
+      }
+      .stage-area {
+        height: 46dvh;
+        flex-shrink: 0;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .drawer-area {
+        flex: 1 1 auto;
+        width: 100%;
+      }
+      .tab-section:not(.active-tab) {
+        display: none !important;
+      }
+      .hide-on-mobile {
+        display: none !important;
+      }
+    }
+
+    @media (min-width: 860px) {
+      .app-workspace {
+        flex-direction: row;
+      }
+      .stage-area {
+        flex: 1 1 auto;
+        height: 100%;
+        border-right: 1px solid rgba(255, 255, 255, 0.1);
+      }
+      .drawer-area {
+        width: 410px;
+        flex-shrink: 0;
+        height: 100%;
+      }
+      .tab-section {
+        display: block !important;
+      }
+      .mobile-tabs-nav {
+        display: none !important;
+      }
+    }
+
+    /* Precision Touch Range Sliders */
+    input[type="range"].optic-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.15);
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+    input[type="range"].optic-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 3px solid #07080d;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.7);
+      cursor: pointer;
+    }
+    input[type="range"].optic-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: #10b981;
+      border: 3px solid #07080d;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.7);
+      cursor: pointer;
+    }
+
+    /* Native Circular Color Picker */
+    input[type="color"].color-wheel {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 32px;
+      height: 32px;
+      border: none;
+      border-radius: 999px;
+      padding: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="color"].color-wheel::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    input[type="color"].color-wheel::-webkit-color-swatch {
+      border: 2px solid rgba(255, 255, 255, 0.65);
+      border-radius: 999px;
+    }
+
+    .panel-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .panel-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 999px;
+    }
+
+    .drag-hover-stage {
+      outline: 3px dashed #34d399 !important;
+      outline-offset: -6px;
+      background-color: rgba(16, 185, 129, 0.12) !important;
+    }
+
+    @keyframes flashPulse {
+      0% { transform: scale(1); background-color: rgba(16, 185, 129, 0.38); }
+      50% { transform: scale(1.04); background-color: rgba(52, 211, 153, 0.55); }
+      100% { transform: scale(1); background-color: rgba(16, 185, 129, 0.18); }
+    }
+    .badge-flash {
+      animation: flashPulse 0.32s ease-out;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-full overflow-hidden">
+
+  <!-- Hidden Video Element (Strictly NO crossOrigin attribute for 100% local blob playback compatibility) -->
+  <video id="sourceVideo" playsinline webkit-playsinline muted loop preload="auto" hidden></video>
+
+  <!-- Clean Hidden File Input triggered via Native <label for="videoUpload"> -->
+  <input type="file" id="videoUpload" accept="video/*,.mp4,.mov,.webm,.m4v" hidden />
+
+  <!-- Offscreen WebGL2 GPU Canvas -->
+  <canvas id="webglCanvas" hidden></canvas>
+
+  <!-- ===================================================================== -->
+  <!-- TOP HEADER BAR (Zero Overlays, Live Green Interaction Feedback Badge) -->
+  <!-- ===================================================================== -->
+  <header class="safe-top shrink-0 bg-[#0c0e17] border-b border-white/10 z-10">
+    <div class="h-12 px-3 sm:px-4 flex items-center justify-between gap-2">
+      <!-- Left: Brand + Live Interactive Status Flash Badge -->
+      <div class="flex items-center gap-2 min-w-0">
+        <span id="themeColorDot" class="w-2.5 h-2.5 rounded-full bg-white shadow-[0_0_10px_#ffffff] shrink-0"></span>
+        <span class="text-xs sm:text-sm font-bold tracking-wider whitespace-nowrap">
+          OPTIC // TRACE <span class="text-emerald-400">v7.3</span>
+        </span>
+        <span id="statusBadge" class="font-mono-tech text-[10px] sm:text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 truncate max-w-[165px] sm:max-w-[260px]">
+          🟢 交互正常
+        </span>
+      </div>
+
+      <!-- Right: Native Label Upload + Share Pill (after recording) + Record Export -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <label for="videoUpload" id="topUploadLabel" class="h-8 px-3 rounded-full bg-emerald-400 hover:bg-emerald-300 active:scale-95 text-zinc-950 font-bold text-xs flex items-center gap-1 shadow-[0_0_16px_rgba(16,185,129,0.35)] cursor-pointer transition">
+          <span>📂 导入视频</span>
+        </label>
+
+        <button id="shareGalleryBtn" type="button" class="is-hidden h-8 px-2.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 active:scale-95 border border-sky-400/60 text-sky-200 font-semibold text-xs flex items-center gap-1 cursor-pointer transition">
+          <span>📲 存入相册</span>
+        </button>
+
+        <button id="recordBtn" type="button" class="h-8 px-3 rounded-full bg-rose-500/20 hover:bg-rose-500/35 active:scale-95 border border-rose-400/50 text-rose-200 font-semibold text-xs flex items-center gap-1.5 cursor-pointer transition">
+          <span id="recordDot" class="w-2 h-2 rounded-full bg-rose-400"></span>
+          <span id="recordLabel">⏺ 录制导出</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN DUAL-MODE WORKSPACE (Mobile Stack / Desktop Left-Right Split)    -->
+  <!-- ===================================================================== -->
+  <main class="app-workspace flex-1 flex min-h-0 overflow-hidden">
+
+    <!-- =================================================================== -->
+    <!-- STAGE AREA (Preview Canvas + Drag-Drop Zone + Timeline Scrubber)    -->
+    <!-- =================================================================== -->
+    <section class="stage-area flex flex-col bg-[#05060a] min-h-0 min-w-0">
+
+      <!-- Canvas Wrapper (Supports Direct Drag-and-Drop without any Fixed Overlay!) -->
+      <div id="canvasDropZone" class="relative flex-1 min-h-0 w-full flex items-center justify-center p-2 sm:p-3.5 overflow-hidden transition">
+        <canvas id="exportCanvas" class="max-w-full max-h-full object-contain rounded-xl shadow-[0_16px_55px_rgba(0,0,0,0.9)] border border-white/15 touch-none cursor-crosshair" title="轻点或点击画面中的目标即可定向锁定该主体"></canvas>
+
+        <!-- Top-Left Uploaded Video Info Tag (pointer-events-none) -->
+        <div id="videoLoadedTag" class="is-hidden pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/80 border border-emerald-400/50 text-[10px] font-mono-tech text-emerald-300 max-w-[68%] truncate">
+          🎬 本地原片已就绪
+        </div>
+
+        <!-- Bottom-Left Quick Subject Controls -->
+        <div class="absolute bottom-2.5 left-2.5 flex items-center gap-1.5">
+          <button id="toggleMaskBtn" type="button" class="h-7 px-2.5 rounded-full bg-black/80 hover:bg-zinc-900 active:scale-95 border border-white/20 text-[11px] text-zinc-200 cursor-pointer flex items-center gap-1">
+            <span>🛡️ 预览主体遮罩</span>
+          </button>
+          <button id="resetSubjectBtn" type="button" class="is-hidden h-7 px-2.5 rounded-full bg-sky-500/25 hover:bg-sky-500/40 active:scale-95 border border-sky-400/60 text-[11px] text-sky-200 font-medium cursor-pointer">
+            🎯 重置自动识别
+          </button>
+        </div>
+
+        <!-- Bottom-Right Live FPS & GPU Engine Telemetry (pointer-events-none) -->
+        <div class="pointer-events-none absolute bottom-2.5 right-2.5">
+          <span id="liveEngineTag" class="h-7 px-2.5 rounded-full bg-black/80 border border-white/15 text-[10px] font-mono-tech text-emerald-300 flex items-center">
+            60fps · GPU 40万粒
+          </span>
+        </div>
+      </div>
+
+      <!-- Interactive Timeline Scrubber Bar -->
+      <div class="shrink-0 px-3 py-2 bg-[#0c0e17] border-t border-white/10 space-y-1">
+        <div class="flex items-center gap-2">
+          <button id="playPauseBtn" type="button" class="w-8 h-7 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 active:scale-95 border border-emerald-400/40 text-emerald-300 text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer">
+            ⏸
+          </button>
+
+          <div id="scrubberBar" class="relative flex-1 h-6 bg-zinc-950 rounded-lg border border-white/10 overflow-hidden flex touch-none cursor-pointer">
+            <div id="phaseBarLead" class="h-full bg-amber-500/20 border-r border-amber-400/40 flex items-center justify-center text-[9px] font-mono-tech text-amber-200/85 overflow-hidden whitespace-nowrap" style="width: 12%;">
+              ① 减速先导
+            </div>
+            <div id="phaseBarScan" class="h-full bg-emerald-500/25 border-r border-emerald-400/40 flex items-center justify-center text-[9px] font-mono-tech text-emerald-200 overflow-hidden whitespace-nowrap" style="width: 45%;">
+              ② 波前完整扫描
+            </div>
+            <div id="phaseBarInk" class="h-full bg-sky-500/20 flex items-center justify-center text-[9px] font-mono-tech text-sky-200/85 overflow-hidden whitespace-nowrap" style="width: 43%;">
+              ③ 墨涡弥散与布朗
+            </div>
+            <div id="playheadLine" class="pointer-events-none absolute top-0 bottom-0 w-0.5 bg-white shadow-[0_0_8px_#fff]" style="left: 0%;"></div>
+          </div>
+
+          <span id="timeLabel" class="font-mono-tech text-[10px] text-zinc-300 w-[82px] text-right shrink-0">
+            1.45 / 10.75s
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- CONTROL DRAWER / RIGHT PANEL                                        -->
+    <!-- =================================================================== -->
+    <aside class="drawer-area flex flex-col bg-[#10131d] min-h-0 overflow-hidden">
+
+      <!-- Scrollable Control Sections -->
+      <div class="flex-1 overflow-y-auto panel-scroll p-3.5 space-y-3.5 min-h-0">
+
+        <!-- =============================================================== -->
+        <!-- TAB 1: 🎬 素材与起扫运镜时序                                    -->
+        <!-- =============================================================== -->
+        <div id="sec-source" class="tab-section active-tab rounded-2xl bg-zinc-900/80 border border-white/10 p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">01. 视频素材与起扫运镜</h2>
+            <span id="aspectRatioTag" class="font-mono-tech text-[10px] text-emerald-300">16:9 原色直出</span>
+          </div>
+
+          <!-- Native <label for="videoUpload"> Card -->
+          <label for="videoUpload" class="block rounded-xl bg-gradient-to-r from-emerald-500/25 via-emerald-500/15 to-sky-500/15 hover:from-emerald-500/35 border border-emerald-400/50 p-3 cursor-pointer active:scale-[0.99] transition">
+            <div class="flex items-center gap-3">
+              <div class="w-10 h-10 rounded-xl bg-emerald-400 text-zinc-950 font-bold text-lg flex items-center justify-center shrink-0 shadow">
+                📂
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-xs sm:text-sm font-bold text-white">点击选择手机相册 / 电脑本地视频</div>
+                <div class="text-[11px] text-emerald-200/85 truncate">支持拖拽视频到左侧画面 · 100%保留原始色彩亮度</div>
+              </div>
+            </div>
+          </label>
+
+          <!-- Built-in 60fps Demos + Uploaded Video Switch -->
+          <div class="grid grid-cols-2 gap-1.5 text-xs">
+            <button id="btnUseUploaded" type="button" class="is-hidden col-span-2 py-2 px-3 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold cursor-pointer">
+              🎬 切换回我的上传视频
+            </button>
+            <button id="btnDemoCar" type="button" class="py-2 px-2.5 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-semibold cursor-pointer">
+              🚗 弯道白车 (16:9)
+            </button>
+            <button id="btnDemoDandelion" type="button" class="py-2 px-2.5 rounded-xl bg-zinc-800/85 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer">
+              🌼 暗夜蒲公英 (9:16 竖屏)
+            </button>
+            <button id="btnDemoDancer" type="button" class="col-span-2 py-1.5 px-2.5 rounded-xl bg-zinc-800/85 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer">
+              🕺 舞台舞者 (16:9 动态绸纱)
+            </button>
+          </div>
+
+          <!-- Loop Trim, Scan Trigger & 104% Edge Crop -->
+          <div class="pt-2 border-t border-white/10 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] text-zinc-400">过弯减速与起扫时机</span>
+              <button id="btnAutoTrimPreset" type="button" class="px-2 py-0.5 rounded-md bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-[10px] text-emerald-200 cursor-pointer">
+                ⚡ 1.45s-10.75s 跳过首秒预设
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="space-y-1">
+                <div class="flex justify-between text-[10px] text-zinc-400">
+                  <span>循环起点</span>
+                  <span id="valLoopStart" class="font-mono-tech text-zinc-200">1.45s</span>
+                </div>
+                <input id="rngLoopStart" type="range" min="0" max="10" step="0.05" value="1.45" class="optic-slider" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-[10px] text-zinc-400">
+                  <span>循环终点</span>
+                  <span id="valLoopEnd" class="font-mono-tech text-zinc-200">10.75s</span>
+                </div>
+                <input id="rngLoopEnd" type="range" min="2" max="30" step="0.05" value="10.75" class="optic-slider" />
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div class="space-y-1">
+                <div class="flex justify-between text-[10px] text-zinc-400">
+                  <span>起扫时机 (减速完成后)</span>
+                  <span id="valScanTrigger" class="font-mono-tech text-emerald-300">2.35s</span>
+                </div>
+                <input id="rngScanTrigger" type="range" min="0" max="15" step="0.05" value="2.35" class="optic-slider" />
+              </div>
+
+              <div class="space-y-1">
+                <div class="flex justify-between text-[10px] text-zinc-400">
+                  <span>扫穿主体耗时</span>
+                  <span id="valScanDuration" class="font-mono-tech text-emerald-300">3.80s</span>
+                </div>
+                <input id="rngScanDuration" type="range" min="0.8" max="10" step="0.1" value="3.8" class="optic-slider" />
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] text-zinc-400">
+                <span>边缘微裁切 (去除录屏黑边/播放器UI)</span>
+                <span id="valEdgeCrop" class="font-mono-tech text-zinc-200">100%</span>
+              </div>
+              <input id="rngEdgeCrop" type="range" min="100" max="115" step="1" value="100" class="optic-slider" />
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 2: ⚡ 四向扫描、80px 双倍消融模糊与色彩联动                   -->
+        <!-- =============================================================== -->
+        <div id="sec-scan" class="tab-section rounded-2xl bg-zinc-900/80 border border-white/10 p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">02. 扫描方向与 80px 深度消融</h2>
+            <span class="font-mono-tech text-[10px] text-emerald-300">严格主体内裁剪</span>
+          </div>
+
+          <!-- 4-Way Scan Direction Switcher -->
+          <div class="grid grid-cols-4 gap-1.5 text-[11px]">
+            <button type="button" data-dir="ltr" class="dir-switch-btn h-9 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold cursor-pointer">→ 左向右</button>
+            <button type="button" data-dir="rtl" class="dir-switch-btn h-9 rounded-xl bg-zinc-800/85 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer">← 右向左</button>
+            <button type="button" data-dir="ttb" class="dir-switch-btn h-9 rounded-xl bg-zinc-800/85 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer">↓ 上向下</button>
+            <button type="button" data-dir="btt" class="dir-switch-btn h-9 rounded-xl bg-zinc-800/85 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer">↑ 下向上</button>
+          </div>
+
+          <!-- Scanned Subject Double Blur (0px - 80px) + Digital Grid -->
+          <div class="p-2.5 rounded-xl bg-zinc-950/80 border border-emerald-400/30 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-white">扫后主体消融模糊 (0–80px)</span>
+              <span id="valBlurRadius" class="font-mono-tech text-xs font-bold text-emerald-300">36px</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+              <button type="button" data-blur="18" class="blur-preset-btn py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-zinc-300 cursor-pointer">18px 柔焦</button>
+              <button type="button" data-blur="36" class="blur-preset-btn py-1 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold cursor-pointer">36px 标准</button>
+              <button type="button" data-blur="80" class="blur-preset-btn py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-amber-400/50 text-amber-200 font-bold cursor-pointer">🔥 80px 极致消融</button>
+            </div>
+            <input id="rngBlurRadius" type="range" min="0" max="80" step="1" value="36" class="optic-slider" />
+
+            <div class="space-y-1 pt-1">
+              <div class="flex justify-between text-[10px] text-zinc-400">
+                <span>扫后 1px 数字采样网格浓度</span>
+                <span id="valGridAlpha" class="font-mono-tech text-zinc-200">50%</span>
+              </div>
+              <input id="rngGridAlpha" type="range" min="0" max="100" step="1" value="50" class="optic-slider" />
+            </div>
+          </div>
+
+          <!-- 6 Color Swatches + Custom Color Picker + Particle Color Sync -->
+          <div class="space-y-2">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-zinc-300 font-medium">扫描线与微粒色彩</span>
+              <span id="valScanHex" class="font-mono-tech text-zinc-400">#FFFFFF</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-1.5 flex-wrap">
+              <button type="button" data-swatch="#ffffff" class="swatch-btn w-8 h-8 rounded-full border-2 border-white scale-105 shadow" style="background:#ffffff" title="冰白"></button>
+              <button type="button" data-swatch="#67e8f9" class="swatch-btn w-8 h-8 rounded-full border border-white/25" style="background:#67e8f9" title="冰青"></button>
+              <button type="button" data-swatch="#6ee7b7" class="swatch-btn w-8 h-8 rounded-full border border-white/25" style="background:#6ee7b7" title="翠绿"></button>
+              <button type="button" data-swatch="#fcd34d" class="swatch-btn w-8 h-8 rounded-full border border-white/25" style="background:#fcd34d" title="流金"></button>
+              <button type="button" data-swatch="#fda4af" class="swatch-btn w-8 h-8 rounded-full border border-white/25" style="background:#fda4af" title="绯红"></button>
+              <button type="button" data-swatch="#c4b5fd" class="swatch-btn w-8 h-8 rounded-full border border-white/25" style="background:#c4b5fd" title="紫罗兰"></button>
+              <input id="inpScanColor" type="color" value="#ffffff" class="color-wheel" title="自定义扫描色" />
+            </div>
+
+            <label class="flex items-center justify-between text-xs text-zinc-200 pt-1 cursor-pointer">
+              <span>粒子颜色跟随扫描线</span>
+              <input id="chkSyncColor" type="checkbox" checked class="w-4 h-4 accent-emerald-400 rounded cursor-pointer" />
+            </label>
+
+            <div id="separateParticleColorRow" class="is-hidden flex items-center justify-between text-xs text-amber-200 bg-zinc-950/80 px-2.5 py-1.5 rounded-xl border border-white/10">
+              <span>独立微粒色彩</span>
+              <input id="inpParticleColor" type="color" value="#fcd34d" class="color-wheel" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[10px] text-zinc-400">
+                <span>融合主体真实像素色 (剥离花粉采样感)</span>
+                <span id="valSubjectTint" class="font-mono-tech text-zinc-200">38%</span>
+              </div>
+              <input id="rngSubjectTint" type="range" min="0" max="100" value="38" class="optic-slider" />
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 3: ✨ 100万波前微粒成雾 + 墨滴入水卷曲涡流                   -->
+        <!-- =============================================================== -->
+        <div id="sec-particles" class="tab-section rounded-2xl bg-zinc-900/80 border border-white/10 p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">03. 百万波前墨流物理引擎</h2>
+            <span id="gpuModeLabel" class="font-mono-tech text-[10px] text-sky-300">WebGL2 1M 点云</span>
+          </div>
+
+          <!-- 50,000 -> 1,000,000 Particle Slider & Quick Presets -->
+          <div class="p-2.5 rounded-xl bg-zinc-950/80 border border-sky-400/35 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-white">微粒并发总数 (聚合成雾)</span>
+              <span id="valParticleCount" class="font-mono-tech text-xs font-bold text-sky-300">400,000</span>
+            </div>
+            <div class="grid grid-cols-3 gap-1.5 text-[11px]">
+              <button type="button" data-pcount="100000" class="pcount-preset-btn py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-zinc-300 cursor-pointer">10万</button>
+              <button type="button" data-pcount="500000" class="pcount-preset-btn py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-zinc-300 cursor-pointer">50万</button>
+              <button type="button" data-pcount="1000000" class="pcount-preset-btn py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-emerald-400/55 text-emerald-300 font-bold cursor-pointer">🚀 100万满载</button>
+            </div>
+            <input id="rngParticleCount" type="range" min="50000" max="1000000" step="25000" value="400000" class="optic-slider" />
+          </div>
+
+          <!-- 0.4px -> 4.5px Particle Size Control & 4 Quick Presets -->
+          <div class="p-2.5 rounded-xl bg-zinc-950/80 border border-emerald-400/35 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-white">🔬 微粒大小 (Particle Size)</span>
+              <span id="valParticleSize" class="font-mono-tech text-xs font-bold text-emerald-300">1.15px</span>
+            </div>
+            <div class="grid grid-cols-2 gap-1.5 text-[10px]">
+              <button type="button" data-psize="0.6" class="psize-preset-btn py-1 px-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-zinc-300 cursor-pointer">0.6px 极细微尘</button>
+              <button type="button" data-psize="1.15" class="psize-preset-btn py-1 px-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold cursor-pointer">1.15px 标准花粉</button>
+              <button type="button" data-psize="2.2" class="psize-preset-btn py-1 px-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-zinc-300 cursor-pointer">2.2px 粗颗粒</button>
+              <button type="button" data-psize="3.5" class="psize-preset-btn py-1 px-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-zinc-300 cursor-pointer">3.5px 显著光斑</button>
+            </div>
+            <input id="rngParticleSize" type="range" min="0.4" max="4.5" step="0.05" value="1.15" class="optic-slider" />
+          </div>
+
+          <!-- Ink-in-Water Curl & Wavefront Dispersion Sliders -->
+          <div class="space-y-2.5">
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] text-zinc-200">
+                <span>🌀 墨水混沌涡流 (墨滴入水卷曲/分叉)</span>
+                <span id="valCurlVortex" class="font-mono-tech text-emerald-300">1.40</span>
+              </div>
+              <input id="rngCurlVortex" type="range" min="0" max="2.5" step="0.05" value="1.40" class="optic-slider" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] text-zinc-200">
+                <span>弥漫范围 (全屏空间覆盖度)</span>
+                <span id="valSpreadRange" class="font-mono-tech text-sky-300">1.85x</span>
+              </div>
+              <input id="rngSpreadRange" type="range" min="0.8" max="2.5" step="0.05" value="1.85" class="optic-slider" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] text-zinc-400">
+                <span>扫描波前剥离初速与切向动感</span>
+                <span id="valWaveSpeed" class="font-mono-tech text-zinc-200">1.35x</span>
+              </div>
+              <input id="rngWaveSpeed" type="range" min="0.5" max="2.4" step="0.05" value="1.35" class="optic-slider" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] text-zinc-400">
+                <span>终端全屏布朗热运动活跃度</span>
+                <span id="valBrownian" class="font-mono-tech text-zinc-200">1.30x</span>
+              </div>
+              <input id="rngBrownian" type="range" min="0.2" max="2.5" step="0.05" value="1.30" class="optic-slider" />
+            </div>
+          </div>
+        </div>
+
+        <!-- =============================================================== -->
+        <!-- TAB 4: 🎯 通用主体遮罩与诗意衬线追踪框                           -->
+        <!-- =============================================================== -->
+        <div id="sec-hud" class="tab-section rounded-2xl bg-zinc-900/80 border border-white/10 p-3.5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold uppercase tracking-wider text-zinc-200">04. 主体识别与诗意追踪框</h2>
+            <span class="font-mono-tech text-[10px] text-zinc-400">轻点画面锁定</span>
+          </div>
+
+          <div class="space-y-2.5">
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] text-zinc-400">
+                <span>通用主体识别灵敏度</span>
+                <span id="valSegSens" class="font-mono-tech text-zinc-200">1.05</span>
+              </div>
+              <input id="rngSegSens" type="range" min="0.55" max="1.65" step="0.05" value="1.05" class="optic-slider" />
+            </div>
+
+            <div class="space-y-1">
+              <div class="flex justify-between text-[11px] text-zinc-400">
+                <span>扫后准星簇 `[ ]` 与斜体诗句数量</span>
+                <span id="valHudCount" class="font-mono-tech text-emerald-300">34 组</span>
+              </div>
+              <input id="rngHudCount" type="range" min="6" max="54" step="2" value="34" class="optic-slider" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2 pt-1">
+              <button id="panelMaskBtn" type="button" class="py-2 px-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-white/15 text-xs text-zinc-200 cursor-pointer">
+                🛡️ 预览主体遮罩
+              </button>
+              <button id="panelResetLockBtn" type="button" class="py-2 px-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/30 border border-sky-400/40 text-xs font-semibold text-sky-200 cursor-pointer">
+                🎯 重置自动识别
+              </button>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Bottom 4-Tab Bar for Mobile Portrait (<860px) -->
+      <nav class="mobile-tabs-nav safe-bottom shrink-0 bg-[#0b0d15] border-t border-white/10">
+        <div class="grid grid-cols-4 h-14">
+          <button type="button" data-tabtarget="sec-source" class="mob-tab-btn flex flex-col items-center justify-center gap-0.5 text-emerald-400 font-semibold bg-emerald-500/5 cursor-pointer">
+            <span class="text-base leading-none">🎬</span>
+            <span class="text-[11px]">素材</span>
+          </button>
+          <button type="button" data-tabtarget="sec-scan" class="mob-tab-btn flex flex-col items-center justify-center gap-0.5 text-zinc-400 cursor-pointer">
+            <span class="text-base leading-none">⚡</span>
+            <span class="text-[11px]">扫描/消融</span>
+          </button>
+          <button type="button" data-tabtarget="sec-particles" class="mob-tab-btn flex flex-col items-center justify-center gap-0.5 text-zinc-400 cursor-pointer">
+            <span class="text-base leading-none">✨</span>
+            <span class="text-[11px]">百万墨流</span>
+          </button>
+          <button type="button" data-tabtarget="sec-hud" class="mob-tab-btn flex flex-col items-center justify-center gap-0.5 text-zinc-400 cursor-pointer">
+            <span class="text-base leading-none">🎯</span>
+            <span class="text-[11px]">框线</span>
+          </button>
+        </div>
+      </nav>
+    </aside>
+  </main>
+
+  <script>
+    (() => {
+      'use strict';
+
+      // =========================================================================
+      // 1. ERROR-ISOLATED INTERACTION DISPATCHER & LIVE GREEN STATUS FLASH BADGE
+      // =========================================================================
+      const statusBadge = document.getElementById('statusBadge');
+      let statusResetTimer = null;
+
+      function flashStatus(actionLabel, isError = false) {
+        if (!statusBadge) return;
+        statusBadge.textContent = isError ? `⚠️ ${actionLabel}` : `🟢 ${actionLabel}`;
+        statusBadge.classList.remove('badge-flash');
+        void statusBadge.offsetWidth;
+        statusBadge.classList.add('badge-flash');
+
+        if (statusResetTimer) clearTimeout(statusResetTimer);
+        statusResetTimer = setTimeout(() => {
+          statusBadge.textContent = '🟢 交互正常';
+        }, 2400);
+      }
+
+      function safeBind(el, eventName, actionName, handler) {
+        if (!el) return;
+        el.addEventListener(eventName, (ev) => {
+          try {
+            const label = typeof actionName === 'function' ? actionName(ev) : actionName;
+            if (label) flashStatus(label);
+            handler(ev);
+          } catch (err) {
+            console.error(`[OPTIC v7.3 ${eventName} Error]:`, err);
+            flashStatus('已安全隔离异常', true);
+          }
+        });
+      }
+
+      // =========================================================================
+      // 2. CENTRAL STATE & POETIC PHRASES
+      // =========================================================================
+      const MAX_GPU_COUNT = 1000000;
+      const CPU_FALLBACK_CAP = 85000;
+      const WAVEFRONT_BINS = 256;
+
+      const POETIC_LINES = [
+        "Heartbeat lost in frames per second,",
+        "Trace me like a ghost in light.",
+        "Velocity dissolved in silent grain.",
+        "Your silence in projection,",
+        "We move, but never meet.",
+        "Fading lines you can't replace.",
+        "I'm just a signal in your space.",
+        "Not touch, just detection.",
+        "Blurry outlines, ghosted shapes,",
+        "Lost between the black and white.",
+        "All that moves isn't alive,"
+      ];
+
+      const state = {
+        stageW: 1280,
+        stageH: 720,
+        segW: 160,
+        segH: 90,
+
+        mode: 'demo',            // 'demo' | 'video'
+        demoScene: 'car',        // 'car' (16:9) | 'dandelion' (9:16)
+        hasVideo: false,
+        videoName: '',
+        blobUrl: null,
+
+        playing: true,
+        previewMask: false,
+
+        // Loop & Scan Choreography (seconds)
+        loopStart: 1.45,
+        loopEnd: 10.75,
+        scanTrigger: 2.35,       // No scanline/particles before 2.35s (only 3 subtle boxes)
+        scanDuration: 3.80,
+        simTime: 1.45,
+        edgeCrop: 1.00,
+
+        // Scan Direction, 80px Double Blur & Colors
+        scanDir: 'ltr',          // 'ltr' | 'rtl' | 'ttb' | 'btt'
+        blurRadius: 36,          // 0 .. 80px
+        gridAlpha: 0.50,
+        scanColor: '#ffffff',
+        syncColor: true,
+        particleColor: '#fcd34d',
+        subjectTint: 0.38,
+
+        // 1,000,000 Wavefront Mist & Ink-in-Water Curl Physics
+        particleCount: 400000,   // 50,000 .. 1,000,000
+        particleSize: 1.15,      // 0.40 .. 4.50 px
+        curlVortex: 1.40,        // 0.0 .. 2.5
+        spreadRange: 1.85,       // 0.8 .. 2.5
+        waveSpeed: 1.35,         // 0.5 .. 2.4
+        brownian: 1.30,          // 0.2 .. 2.5
+
+        // Subject Segmentation & Poetic HUD
+        segSensitivity: 1.05,
+        hudCount: 34,
+
+        // Tap-to-Lock Subject Focus
+        tapLock: {
+          active: false,
+          nx: 0.50,
+          ny: 0.52,
+          r: 242,
+          g: 244,
+          b: 248,
+          ripple: 1.0,
+          rx: 0.50,
+          ry: 0.52
+        }
+      };
+
+      function hexToUnitRGB(hex) {
+        const h = (hex || '#ffffff').replace('#', '');
+        const v = parseInt(h.length === 3 ? h.split('').map(c => c + c).join('') : h, 16) || 0xffffff;
+        return [((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255];
+      }
+
+      // =========================================================================
+      // 3. OFFSCREEN CANVASES & 4-LEVEL PYRAMID BLUR PIPELINE
+      // =========================================================================
+      const exportCanvas = document.getElementById('exportCanvas');
+      const ctx = exportCanvas.getContext('2d', { alpha: false });
+
+      const rawCanvas = document.createElement('canvas');
+      const rawCtx = rawCanvas.getContext('2d', { alpha: false });
+
+      const segCanvas = document.createElement('canvas');
+      const segCtx = segCanvas.getContext('2d', { willReadFrequently: true });
+
+      const maskLowCanvas = document.createElement('canvas');
+      const maskLowCtx = maskLowCanvas.getContext('2d');
+      let maskLowImg = null;
+
+      const gpuSmoothMask = document.createElement('canvas');
+      const gpuSmoothMaskCtx = gpuSmoothMask.getContext('2d');
+
+      const subjectMaskCanvas = document.createElement('canvas');
+      const subjectMaskCtx = subjectMaskCanvas.getContext('2d');
+
+      const maskMidFeather = document.createElement('canvas');
+      const maskMidFeatherCtx = maskMidFeather.getContext('2d');
+
+      // 4-Level Downsampling Pyramid Canvases (Works smoothly on iOS Safari & Chrome!)
+      const pyr1 = document.createElement('canvas');
+      const pyr1Ctx = pyr1.getContext('2d');
+      const pyr2 = document.createElement('canvas');
+      const pyr2Ctx = pyr2.getContext('2d');
+      const pyr3 = document.createElement('canvas');
+      const pyr3Ctx = pyr3.getContext('2d');
+      const pyr4 = document.createElement('canvas');
+      const pyr4Ctx = pyr4.getContext('2d');
+      const pyr4Ping = document.createElement('canvas');
+      const pyr4PingCtx = pyr4Ping.getContext('2d');
+
+      const scannedSubjCanvas = document.createElement('canvas');
+      const scannedSubjCtx = scannedSubjCanvas.getContext('2d');
+
+      const laserCanvas = document.createElement('canvas');
+      const laserCtx = laserCanvas.getContext('2d');
+
+      const webglCanvas = document.getElementById('webglCanvas');
+
+      // Subtle 1px Digital Specimen Grid Pattern
+      const gridTile = document.createElement('canvas');
+      gridTile.width = 8;
+      gridTile.height = 8;
+      const gCtx = gridTile.getContext('2d');
+      gCtx.fillStyle = 'rgba(255,255,255,0.38)';
+      gCtx.fillRect(0, 0, 8, 1);
+      gCtx.fillRect(0, 0, 1, 8);
+      gCtx.fillStyle = 'rgba(255,255,255,0.85)';
+      gCtx.fillRect(0, 0, 1, 1);
+      let gridPattern = null;
+
+      // Segmentation Buffers
+      let prevLuma = null;
+      let hasPrevLuma = false;
+      let rawMask = null;
+      let closedMask = null;
+      let segRGB = null;
+      let subjIndices = null;
+      let subjCount = 0;
+
+      // Active Wavefront Intersection Lookup Strip (256 x 1 RGBA)
+      const waveStrip = new Uint8Array(WAVEFRONT_BINS * 4);
+      let waveValidBins = 0;
+
+      const subjBounds = {
+        minX: 0.28, maxX: 0.74,
+        minY: 0.26, maxY: 0.76,
+        cx: 0.51, cy: 0.51
+      };
+
+      // =========================================================================
+      // 4. WEBGL2 1,000,000 WAVEFRONT MIST + INK-CURL ENGINE (+ SAFE 2D FALLBACK)
+      // =========================================================================
+      const gpu = {
+        active: false,
+        gl: null,
+        updProg: null,
+        rndProg: null,
+        vbos: [null, null],
+        updVAOs: [null, null],
+        rndVAOs: [null, null],
+        tf: null,
+        maskTex: null,
+        vidTex: null,
+        waveTex: null,
+        maskW: 0,
+        maskH: 0,
+        vidW: 0,
+        vidH: 0,
+        readIdx: 0,
+        resetFlag: 1,
+        prevScanNorm: -1,
+        uUpd: {},
+        uRnd: {}
+      };
+
+      let cpuEngine = null;
+
+      function compileGLShader(gl, type, src) {
+        const s = gl.createShader(type);
+        gl.shaderSource(s, src);
+        gl.compileShader(s);
+        if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) {
+          console.warn('WebGL2 shader fallback:', gl.getShaderInfoLog(s));
+          gl.deleteShader(s);
+          return null;
+        }
+        return s;
+      }
+
+      function initParticleSubsystem() {
+        try {
+          const gl = webglCanvas.getContext('webgl2', {
+            alpha: true,
+            premultipliedAlpha: true,
+            antialias: false,
+            depth: false,
+            stencil: false,
+            preserveDrawingBuffer: false
+          });
+          if (!gl) throw new Error('WebGL2 unavailable');
+
+          const updVS = `#version 300 es
+            precision highp float;
+
+            layout(location = 0) in vec4 a_posVel; // xy: pos [0..1], zw: vel
+            layout(location = 1) in vec4 a_meta;   // x: age, y: life, z: inkWeight+seed, w: rgb24
+
+            uniform float u_dt;
+            uniform float u_time;
+            uniform float u_currScan;
+            uniform float u_prevScan;
+            uniform float u_scanVel;
+            uniform int u_scanning;
+            uniform float u_scanProg;
+            uniform int u_scanDir;
+            uniform vec4 u_bounds;
+            uniform float u_aspect;
+            uniform int u_waveBins;
+
+            uniform float u_curlVortex;
+            uniform float u_spread;
+            uniform float u_waveSpeed;
+            uniform float u_brownian;
+            uniform int u_reset;
+
+            uniform sampler2D u_maskTex;
+            uniform sampler2D u_vidTex;
+            uniform sampler2D u_waveTex;
+
+            out vec4 v_posVel;
+            out vec4 v_meta;
+
+            vec3 hash33(vec3 p3) {
+              p3 = fract(p3 * vec3(0.1031, 0.1030, 0.0973));
+              p3 += dot(p3, p3.yxz + 33.33);
+              return fract((p3.xxy + p3.yxx) * p3.zyx);
+            }
+
+            vec3 mod289(vec3 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+            vec2 mod289(vec2 x) { return x - floor(x * (1.0 / 289.0)) * 289.0; }
+            vec3 permute(vec3 x) { return mod289(((x * 34.0) + 1.0) * x); }
+
+            float snoise(vec2 v) {
+              const vec4 C = vec4(0.211324865405187, 0.366025403784439,
+                                 -0.577350269189626, 0.024390243902439);
+              vec2 i  = floor(v + dot(v, C.yy));
+              vec2 x0 = v - i + dot(i, C.xx);
+              vec2 i1 = (x0.x > x0.y) ? vec2(1.0, 0.0) : vec2(0.0, 1.0);
+              vec4 x12 = x0.xyxy + C.xxzz;
+              x12.xy -= i1;
+              i = mod289(i);
+              vec3 p = permute(permute(i.y + vec3(0.0, i1.y, 1.0))
+                             + i.x + vec3(0.0, i1.x, 1.0));
+              vec3 m = max(0.5 - vec3(dot(x0, x0), dot(x12.xy, x12.xy), dot(x12.zw, x12.zw)), 0.0);
+              m = m * m;
+              m = m * m;
+              vec3 x = 2.0 * fract(p * C.www) - 1.0;
+              vec3 h = abs(x) - 0.5;
+              vec3 ox = floor(x + 0.5);
+              vec3 a0 = x - ox;
+              m *= 1.79284291400159 - 0.85373472095314 * (a0 * a0 + h * h);
+              vec3 g;
+              g.x  = a0.x  * x0.x  + h.x  * x0.y;
+              g.yz = a0.yz * x12.xz + h.yz * x12.yw;
+              return 130.0 * dot(m, g);
+            }
+
+            // 3-Octave Ink-in-Water Stream Function
+            float inkPsi(vec2 p, float t, float shift) {
+              float o1 = snoise(p * 1.45 + vec2(t * 0.13, -t * 0.09) + shift) * 0.63;
+              float o2 = snoise(p * 3.90 + vec2(-t * 0.27, t * 0.22) - shift * 1.6) * 0.26;
+              float o3 = snoise(p * 9.80 + vec2(t * 0.55, t * 0.45) + shift * 2.8) * 0.11;
+              return o1 + o2 + o3;
+            }
+
+            // Divergence-Free 2D Curl Velocity
+            vec2 curlVel2D(vec2 uv, float t, float shift) {
+              vec2 p = vec2(uv.x * u_aspect, uv.y);
+              const float e = 0.0042;
+              float dy = (inkPsi(p + vec2(0.0, e), t, shift) - inkPsi(p - vec2(0.0, e), t, shift)) / (2.0 * e);
+              float dx = (inkPsi(p + vec2(e, 0.0), t, shift) - inkPsi(p - vec2(e, 0.0), t, shift)) / (2.0 * e);
+              return vec2(dy / u_aspect, -dx);
+            }
+
+            vec2 dirVector(int d) {
+              if (d == 0) return vec2(1.0, 0.0);
+              if (d == 1) return vec2(-1.0, 0.0);
+              if (d == 2) return vec2(0.0, 1.0);
+              return vec2(0.0, -1.0);
+            }
+
+            float packColor(vec3 c) {
+              vec3 q = clamp(floor(c * 255.0 + 0.5), 0.0, 255.0);
+              return q.r * 65536.0 + q.g * 256.0 + q.b;
+            }
+
+            void main() {
+              float id = float(gl_VertexID);
+              float packedSeed = a_meta.z;
+              float seed = fract(packedSeed);
+              float inkWeight = clamp(floor(packedSeed) * 0.001, 0.0, 1.0);
+
+              if (u_reset == 1) {
+                vec3 r0 = hash33(vec3(id * 0.0137, seed * 89.3, 4.19));
+                float life0 = 2.6 + r0.x * 3.9;
+                float stagger = -r0.y * 3.3;
+                float nextPack = floor(r0.z * 999.0) + clamp(seed, 0.001, 0.999);
+                v_posVel = vec4(-2.0, -2.0, 0.0, 0.0);
+                v_meta = vec4(stagger, life0, nextPack, 16777215.0);
+                return;
+              }
+
+              vec2 pos = a_posVel.xy;
+              vec2 vel = a_posVel.zw;
+              float age = a_meta.x;
+              float life = a_meta.y;
+
+              if (age < 0.0) {
+                if (u_scanProg > 0.002) age += u_dt;
+                if (age < 0.0 || u_scanProg <= 0.002) {
+                  v_posVel = vec4(-2.0, -2.0, 0.0, 0.0);
+                  v_meta = vec4(age, life, packedSeed, a_meta.w);
+                  return;
+                }
+                age = life + 1.0;
+              } else {
+                age += u_dt;
+              }
+
+              bool offScreen = (pos.x < -0.14 || pos.x > 1.14 || pos.y < -0.14 || pos.y > 1.14);
+
+              // Continuous Wavefront Emission along Active Scanline Intersection
+              if (age >= life || offScreen) {
+                vec3 h0 = hash33(vec3(id * 0.0173, u_time * 59.1, seed * 141.7));
+                if (u_scanProg <= 0.002 || (u_scanning == 0 && h0.x > 0.12)) {
+                  v_posVel = vec4(-2.0, -2.0, 0.0, 0.0);
+                  v_meta = vec4(-0.04 - h0.y * 1.7, life, packedSeed, a_meta.w);
+                  return;
+                }
+
+                bool horiz = (u_scanDir == 0 || u_scanDir == 1);
+                float sgn = (u_scanDir == 0 || u_scanDir == 2) ? 1.0 : -1.0;
+                vec2 spawnUV = vec2(-2.0);
+                float crossVal = 0.5;
+                bool ok = false;
+
+                if (u_scanning == 1 && u_waveBins > 0) {
+                  vec3 rw = hash33(vec3(seed * 97.1, u_time * 71.3, id * 0.0067));
+                  float uCoord = (floor(rw.x * float(u_waveBins)) + 0.5) / 256.0;
+                  vec4 bin = texture(u_waveTex, vec2(uCoord, 0.5));
+                  if (bin.b > 0.5) {
+                    float span = max(0.006, bin.g);
+                    crossVal = clamp(bin.r + (rw.y - 0.5) * span * 1.75, 0.01, 0.99);
+                    float subScan = mix(u_prevScan, u_currScan, rw.z);
+                    float waveWobble = sin(crossVal * 27.0 + u_time * 9.2 + seed * 6.283) * 0.007;
+                    float band = (h0.z - 0.60) * (0.017 + 0.013 * u_waveSpeed) * sgn + waveWobble;
+                    float alongVal = clamp(subScan + band, 0.01, 0.99);
+                    vec2 cand = horiz ? vec2(alongVal, crossVal) : vec2(crossVal, alongVal);
+                    if (texture(u_maskTex, cand).r > 0.16) {
+                      spawnUV = cand;
+                      ok = true;
+                    }
+                  }
+                }
+
+                if (!ok) {
+                  float cMin = horiz ? u_bounds.y : u_bounds.x;
+                  float cMax = horiz ? u_bounds.w : u_bounds.z;
+                  float aMin = horiz ? u_bounds.x : u_bounds.y;
+                  float aMax = horiz ? u_bounds.z : u_bounds.w;
+                  for (int k = 0; k < 5; k++) {
+                    vec3 rk = hash33(vec3(id * 0.011 + float(k) * 19.3, u_time * 47.9, seed * 109.7));
+                    float cc = mix(cMin, cMax, rk.x);
+                    float ac = (u_scanning == 1)
+                      ? clamp(mix(u_prevScan, u_currScan, rk.y) + (rk.z - 0.55) * 0.026 * sgn, aMin, aMax)
+                      : mix(aMin, aMax, rk.y);
+                    vec2 cand = horiz ? vec2(ac, cc) : vec2(cc, ac);
+                    if (texture(u_maskTex, cand).r > 0.24) {
+                      spawnUV = cand;
+                      crossVal = cc;
+                      ok = true;
+                      break;
+                    }
+                  }
+                }
+
+                if (!ok) {
+                  v_posVel = vec4(-2.0, -2.0, 0.0, 0.0);
+                  v_meta = vec4(-0.02 - h0.x * 0.12, life, packedSeed, a_meta.w);
+                  return;
+                }
+
+                // Wavefront Detachment Surge + Tangential Blade Shear + Ink Fan
+                vec2 fwd = dirVector(u_scanDir);
+                vec2 tang = vec2(-fwd.y, fwd.x);
+                vec3 rV = hash33(vec3(seed * 63.1, u_time * 41.7, id * 0.0039));
+
+                float lobe = 0.72 + 0.55 * sin(crossVal * 18.0 - u_time * 5.6) * cos(crossVal * 35.0 + u_time * 4.2);
+                float swirl = snoise(spawnUV * 7.0 + vec2(u_time * 1.4, -u_time * 1.1));
+                float ang = ((rV.x - 0.5) * 1.95 + swirl * 0.58) * clamp(0.55 + u_curlVortex * 0.36, 0.35, 1.35);
+                float ca = cos(ang), sa = sin(ang);
+                vec2 ejectDir = vec2(fwd.x * ca - fwd.y * sa, fwd.x * sa + fwd.y * ca);
+
+                float fwdSpd = (max(0.10, u_scanVel * 0.88) + (0.085 + rV.y * 0.25) * u_waveSpeed * lobe)
+                             * (0.62 + u_spread * 0.32) * (0.58 + inkWeight * 0.88);
+                float shear = (sin(crossVal * 16.0 - u_time * 8.0 + seed * 6.28) + 0.45 * cos(crossVal * 32.0 + u_time * 6.0))
+                            * (0.105 * u_waveSpeed) * (0.55 + rV.z * 0.75);
+                vec2 birthCurl = curlVel2D(spawnUV, u_time, inkWeight * 1.7) * (0.10 * u_curlVortex);
+
+                vec2 v0 = ejectDir * fwdSpd + tang * shear + birthCurl;
+                vec3 col = clamp(texture(u_vidTex, spawnUV).rgb * (0.86 + 0.26 * inkWeight), 0.0, 1.0);
+                float nextLife = (2.4 + rV.z * 4.0) * (0.78 + 0.36 * u_spread);
+
+                v_posVel = vec4(spawnUV, v0);
+                v_meta = vec4(0.004, nextLife, packedSeed, packColor(col));
+                return;
+              }
+
+              // 3-Stage Ink-in-Water Curl Physics:
+              // 1) Forward Acceleration/Surge -> 2) Viscous Drag + Multi-Octave Curl Plumes -> 3) Brownian Drift
+              float frac = clamp(age / life, 0.0, 1.0);
+              vec2 vCurl = curlVel2D(pos, u_time, inkWeight * 1.55);
+              float curlGain = u_curlVortex * (0.52 + u_spread * 0.36);
+
+              if (frac < 0.14) {
+                vec2 fwd = dirVector(u_scanDir);
+                vel += fwd * (0.14 * u_waveSpeed * (1.0 - frac / 0.14)) * u_dt;
+                vel *= exp(-1.65 * u_dt);
+                vel += vCurl * (curlGain * 0.45 * (0.65 + inkWeight * 0.75)) * u_dt * 2.4;
+              } else if (frac < 0.70) {
+                float drag = exp(-(2.35 + (1.0 - inkWeight) * 1.45) * u_dt);
+                vel *= drag;
+                vec2 targetVortex = vCurl * (0.25 * curlGain * (0.55 + inkWeight * 0.92));
+                vel = mix(vel, targetVortex, clamp(u_dt * (2.6 + u_curlVortex * 1.65), 0.0, 0.68));
+              } else {
+                vel *= exp(-4.3 * u_dt);
+                vel += vCurl * (0.072 * curlGain) * u_dt * 2.8;
+                vec3 bRnd = hash33(vec3(id * 0.023 + u_time * 71.3, seed * 97.1 - u_time * 43.9, pos.y * 29.0));
+                vel += (bRnd.xy - 0.5) * (0.155 * u_brownian) * u_dt * 14.5;
+              }
+
+              v_posVel = vec4(pos + vel * u_dt, vel);
+              v_meta = vec4(age, life, packedSeed, a_meta.w);
+            }
+          `;
+
+          const updFS = `#version 300 es
+            precision mediump float;
+            out vec4 fragOut;
+            void main() { fragOut = vec4(0.0); }
+          `;
+
+          const rndVS = `#version 300 es
+            precision highp float;
+            layout(location = 0) in vec4 a_posVel;
+            layout(location = 1) in vec4 a_meta;
+
+            uniform float uPointSize;
+            uniform float uDprScale;
+            uniform float u_baseAlpha;
+            uniform vec3 u_tintRGB;
+            uniform float u_subjMix;
+
+            out vec4 v_col;
+            out float v_ptSize;
+
+            vec3 unpackColor(float f) {
+              float r = floor(f / 65536.0);
+              float rem = f - r * 65536.0;
+              float g = floor(rem / 256.0);
+              float b = rem - g * 256.0;
+              return vec3(r, g, b) / 255.0;
+            }
+
+            void main() {
+              vec2 pos = a_posVel.xy;
+              vec2 vel = a_posVel.zw;
+              float age = a_meta.x;
+              float life = a_meta.y;
+
+              if (age <= 0.0 || pos.x < -0.5) {
+                gl_Position = vec4(3.0, 3.0, 0.0, 1.0);
+                gl_PointSize = 0.0;
+                v_col = vec4(0.0);
+                v_ptSize = 0.0;
+                return;
+              }
+
+              float t = clamp(age / life, 0.0, 1.0);
+              float env = smoothstep(0.0, 0.04, t) * pow(1.0 - t, 1.42);
+              float seed = fract(a_meta.z);
+              float inkWeight = clamp(floor(a_meta.z) * 0.001, 0.0, 1.0);
+
+              // Natural per-particle size variation (0.65x to 1.45x) for organic grain diversity
+              float perParticleRandomScale = mix(0.65, 1.45, fract(seed * 37.91 + inkWeight * 5.13));
+              float finalSize = max(0.35, uPointSize * uDprScale * perParticleRandomScale);
+
+              vec3 origCol = unpackColor(a_meta.w);
+              vec3 c = mix(u_tintRGB * (0.86 + 0.26 * inkWeight), origCol, u_subjMix);
+
+              // Auto-balance alpha against point area so 1M large bokeh grains stay rich without blowing out to pure white
+              float areaAtten = 1.0 / max(0.75, pow(max(1.0, uPointSize / 1.15), 1.18));
+              float subPxBoost = uPointSize < 1.0 ? mix(0.78, 1.0, clamp((uPointSize - 0.4) / 0.6, 0.0, 1.0)) : 1.0;
+              float velBoost = min(0.05, length(vel) * 0.18);
+              float alpha = clamp((u_baseAlpha + velBoost) * env * areaAtten * subPxBoost, 0.0, 0.52);
+
+              gl_Position = vec4(pos.x * 2.0 - 1.0, 1.0 - pos.y * 2.0, 0.0, 1.0);
+              gl_PointSize = finalSize;
+              v_ptSize = finalSize;
+              v_col = vec4(c * alpha, alpha);
+            }
+          `;
+
+          const rndFS = `#version 300 es
+            precision mediump float;
+            in vec4 v_col;
+            in float v_ptSize;
+            out vec4 outColor;
+            void main() {
+              // <= 1.6px stays crisp point dust; > 1.6px renders organic circular grain with soft radial edge
+              if (v_ptSize > 1.6) {
+                vec2 p = gl_PointCoord * 2.0 - 1.0;
+                float r2 = dot(p, p);
+                if (r2 > 1.0) discard;
+                float softCircle = 1.0 - smoothstep(0.36, 1.0, sqrt(r2));
+                outColor = v_col * softCircle;
+              } else {
+                outColor = v_col;
+              }
+            }
+          `;
+
+          const s1 = compileGLShader(gl, gl.VERTEX_SHADER, updVS);
+          const s2 = compileGLShader(gl, gl.FRAGMENT_SHADER, updFS);
+          const s3 = compileGLShader(gl, gl.VERTEX_SHADER, rndVS);
+          const s4 = compileGLShader(gl, gl.FRAGMENT_SHADER, rndFS);
+          if (!s1 || !s2 || !s3 || !s4) throw new Error('Shader compile failed');
+
+          const updProg = gl.createProgram();
+          gl.attachShader(updProg, s1);
+          gl.attachShader(updProg, s2);
+          gl.transformFeedbackVaryings(updProg, ['v_posVel', 'v_meta'], gl.INTERLEAVED_ATTRIBS);
+          gl.linkProgram(updProg);
+          if (!gl.getProgramParameter(updProg, gl.LINK_STATUS)) throw new Error('TF link failed');
+
+          const rndProg = gl.createProgram();
+          gl.attachShader(rndProg, s3);
+          gl.attachShader(rndProg, s4);
+          gl.linkProgram(rndProg);
+          if (!gl.getProgramParameter(rndProg, gl.LINK_STATUS)) throw new Error('Render link failed');
+
+          const initBuf = new Float32Array(MAX_GPU_COUNT * 8);
+          for (let i = 0; i < MAX_GPU_COUNT; i++) {
+            const b = i * 8;
+            const sFrac = Math.max(0.0005, Math.min(0.9995, Math.random()));
+            initBuf[b] = -2.0;
+            initBuf[b + 1] = -2.0;
+            initBuf[b + 2] = 0.0;
+            initBuf[b + 3] = 0.0;
+            initBuf[b + 4] = -Math.random() * 3.3;
+            initBuf[b + 5] = 2.6 + Math.random() * 3.9;
+            initBuf[b + 6] = Math.floor(Math.random() * 999) + sFrac;
+            initBuf[b + 7] = 16777215.0;
+          }
+
+          for (let k = 0; k < 2; k++) {
+            const vbo = gl.createBuffer();
+            gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+            gl.bufferData(gl.ARRAY_BUFFER, initBuf, gl.DYNAMIC_COPY);
+            gpu.vbos[k] = vbo;
+
+            const uVAO = gl.createVertexArray();
+            gl.bindVertexArray(uVAO);
+            gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
+            gl.enableVertexAttribArray(1);
+            gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
+            gpu.updVAOs[k] = uVAO;
+
+            const rVAO = gl.createVertexArray();
+            gl.bindVertexArray(rVAO);
+            gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+            gl.enableVertexAttribArray(0);
+            gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 32, 0);
+            gl.enableVertexAttribArray(1);
+            gl.vertexAttribPointer(1, 4, gl.FLOAT, false, 32, 16);
+            gpu.rndVAOs[k] = rVAO;
+          }
+          gl.bindVertexArray(null);
+          gl.bindBuffer(gl.ARRAY_BUFFER, null);
+
+          gpu.tf = gl.createTransformFeedback();
+
+          const createTex = (filter) => {
+            const t = gl.createTexture();
+            gl.bindTexture(gl.TEXTURE_2D, t);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            return t;
+          };
+          gpu.maskTex = createTex(gl.LINEAR);
+          gpu.vidTex = createTex(gl.LINEAR);
+          gpu.waveTex = createTex(gl.NEAREST);
+          gl.bindTexture(gl.TEXTURE_2D, gpu.waveTex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, WAVEFRONT_BINS, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, waveStrip);
+
+          gpu.uUpd = {
+            dt: gl.getUniformLocation(updProg, 'u_dt'),
+            time: gl.getUniformLocation(updProg, 'u_time'),
+            currScan: gl.getUniformLocation(updProg, 'u_currScan'),
+            prevScan: gl.getUniformLocation(updProg, 'u_prevScan'),
+            scanVel: gl.getUniformLocation(updProg, 'u_scanVel'),
+            scanning: gl.getUniformLocation(updProg, 'u_scanning'),
+            scanProg: gl.getUniformLocation(updProg, 'u_scanProg'),
+            scanDir: gl.getUniformLocation(updProg, 'u_scanDir'),
+            bounds: gl.getUniformLocation(updProg, 'u_bounds'),
+            aspect: gl.getUniformLocation(updProg, 'u_aspect'),
+            waveBins: gl.getUniformLocation(updProg, 'u_waveBins'),
+            curlVortex: gl.getUniformLocation(updProg, 'u_curlVortex'),
+            spread: gl.getUniformLocation(updProg, 'u_spread'),
+            waveSpeed: gl.getUniformLocation(updProg, 'u_waveSpeed'),
+            brownian: gl.getUniformLocation(updProg, 'u_brownian'),
+            reset: gl.getUniformLocation(updProg, 'u_reset'),
+            maskTex: gl.getUniformLocation(updProg, 'u_maskTex'),
+            vidTex: gl.getUniformLocation(updProg, 'u_vidTex'),
+            waveTex: gl.getUniformLocation(updProg, 'u_waveTex')
+          };
+
+          gpu.uRnd = {
+            uPointSize: gl.getUniformLocation(rndProg, 'uPointSize'),
+            uDprScale: gl.getUniformLocation(rndProg, 'uDprScale'),
+            baseAlpha: gl.getUniformLocation(rndProg, 'u_baseAlpha'),
+            tintRGB: gl.getUniformLocation(rndProg, 'u_tintRGB'),
+            subjMix: gl.getUniformLocation(rndProg, 'u_subjMix')
+          };
+
+          gpu.gl = gl;
+          gpu.updProg = updProg;
+          gpu.rndProg = rndProg;
+          gpu.active = true;
+        } catch (err) {
+          console.warn('Activating Safe 2D TypedArray Particle Fallback:', err);
+          document.getElementById('gpuModeLabel').textContent = '2D 极速安全引擎';
+          const c = document.createElement('canvas');
+          c.width = state.stageW;
+          c.height = state.stageH;
+          const cCtx = c.getContext('2d');
+          const img = cCtx.createImageData(state.stageW, state.stageH);
+          cpuEngine = {
+            canvas: c,
+            ctx: cCtx,
+            imgData: img,
+            u32: new Uint32Array(img.data.buffer),
+            x: new Float32Array(CPU_FALLBACK_CAP),
+            y: new Float32Array(CPU_FALLBACK_CAP),
+            vx: new Float32Array(CPU_FALLBACK_CAP),
+            vy: new Float32Array(CPU_FALLBACK_CAP),
+            age: new Float32Array(CPU_FALLBACK_CAP),
+            life: new Float32Array(CPU_FALLBACK_CAP),
+            seed: new Float32Array(CPU_FALLBACK_CAP),
+            alive: new Uint8Array(CPU_FALLBACK_CAP),
+            ptr: 0
+          };
+        }
+      }
+
+      function resetParticles() {
+        gpu.prevScanNorm = -1;
+        if (gpu.active) {
+          gpu.resetFlag = 1;
+        } else if (cpuEngine) {
+          cpuEngine.alive.fill(0);
+        }
+      }
+
+      function getScanLineNorm(scanProg) {
+        if (state.scanDir === 'ltr') return subjBounds.minX + (subjBounds.maxX - subjBounds.minX) * scanProg;
+        if (state.scanDir === 'rtl') return subjBounds.maxX - (subjBounds.maxX - subjBounds.minX) * scanProg;
+        if (state.scanDir === 'ttb') return subjBounds.minY + (subjBounds.maxY - subjBounds.minY) * scanProg;
+        return subjBounds.maxY - (subjBounds.maxY - subjBounds.minY) * scanProg;
+      }
+
+      function extractWavefrontIntersection(scanNorm, isScanning) {
+        waveValidBins = 0;
+        if (!isScanning) return;
+        const sw = state.segW, sh = state.segH;
+        const horiz = (state.scanDir === 'ltr' || state.scanDir === 'rtl');
+
+        if (horiz) {
+          const sx = Math.max(1, Math.min(sw - 2, Math.round(scanNorm * sw)));
+          const step = Math.max(2, Math.round((1.0 / sh) * 255));
+          for (let y = 1; y < sh - 1 && waveValidBins < WAVEFRONT_BINS; y++) {
+            const idx = y * sw + sx;
+            if (closedMask[idx] || closedMask[idx - 1] || closedMask[idx + 1]) {
+              const p = waveValidBins * 4;
+              waveStrip[p] = Math.min(255, Math.round(((y + 0.5) / sh) * 255));
+              waveStrip[p + 1] = step;
+              waveStrip[p + 2] = 255;
+              waveStrip[p + 3] = 255;
+              waveValidBins++;
+            }
+          }
+        } else {
+          const sy = Math.max(1, Math.min(sh - 2, Math.round(scanNorm * sh)));
+          const step = Math.max(2, Math.round((1.0 / sw) * 255));
+          for (let x = 1; x < sw - 1 && waveValidBins < WAVEFRONT_BINS; x++) {
+            const idx = sy * sw + x;
+            if (closedMask[idx] || closedMask[idx - sw] || closedMask[idx + sw]) {
+              const p = waveValidBins * 4;
+              waveStrip[p] = Math.min(255, Math.round(((x + 0.5) / sw) * 255));
+              waveStrip[p + 1] = step;
+              waveStrip[p + 2] = 255;
+              waveStrip[p + 3] = 255;
+              waveValidBins++;
+            }
+          }
+        }
+      }
+
+      function updateAndDrawGPUParticles(dt, scanProg, isScanning) {
+        const gl = gpu.gl;
+        const count = Math.min(MAX_GPU_COUNT, state.particleCount);
+
+        const currScan = getScanLineNorm(scanProg);
+        const prevScan = (gpu.prevScanNorm < 0 || gpu.resetFlag === 1 || !isScanning) ? currScan : gpu.prevScanNorm;
+        const scanVel = isScanning ? Math.min(1.6, Math.abs(currScan - prevScan) / Math.max(0.004, dt)) : 0.0;
+        gpu.prevScanNorm = currScan;
+
+        extractWavefrontIntersection(currScan, isScanning);
+
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, gpu.maskTex);
+        if (gpu.maskW !== gpuSmoothMask.width || gpu.maskH !== gpuSmoothMask.height) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, gpuSmoothMask);
+          gpu.maskW = gpuSmoothMask.width;
+          gpu.maskH = gpuSmoothMask.height;
+        } else {
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, gpuSmoothMask);
+        }
+
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, gpu.vidTex);
+        if (gpu.vidW !== segCanvas.width || gpu.vidH !== segCanvas.height) {
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, segCanvas);
+          gpu.vidW = segCanvas.width;
+          gpu.vidH = segCanvas.height;
+        } else {
+          gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, segCanvas);
+        }
+
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D, gpu.waveTex);
+        gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, WAVEFRONT_BINS, 1, gl.RGBA, gl.UNSIGNED_BYTE, waveStrip);
+
+        if (state.playing || gpu.resetFlag === 1) {
+          const rIdx = gpu.readIdx;
+          const wIdx = 1 - rIdx;
+          const dirCode = state.scanDir === 'ltr' ? 0 : state.scanDir === 'rtl' ? 1 : state.scanDir === 'ttb' ? 2 : 3;
+
+          gl.useProgram(gpu.updProg);
+          gl.uniform1f(gpu.uUpd.dt, gpu.resetFlag ? 0.016 : dt);
+          gl.uniform1f(gpu.uUpd.time, state.simTime);
+          gl.uniform1f(gpu.uUpd.currScan, currScan);
+          gl.uniform1f(gpu.uUpd.prevScan, prevScan);
+          gl.uniform1f(gpu.uUpd.scanVel, scanVel);
+          gl.uniform1i(gpu.uUpd.scanning, isScanning ? 1 : 0);
+          gl.uniform1f(gpu.uUpd.scanProg, scanProg);
+          gl.uniform1i(gpu.uUpd.scanDir, dirCode);
+          gl.uniform4f(gpu.uUpd.bounds, subjBounds.minX, subjBounds.minY, subjBounds.maxX, subjBounds.maxY);
+          gl.uniform1f(gpu.uUpd.aspect, state.stageW / Math.max(1, state.stageH));
+          gl.uniform1i(gpu.uUpd.waveBins, waveValidBins);
+
+          gl.uniform1f(gpu.uUpd.curlVortex, state.curlVortex);
+          gl.uniform1f(gpu.uUpd.spread, state.spreadRange);
+          gl.uniform1f(gpu.uUpd.waveSpeed, state.waveSpeed);
+          gl.uniform1f(gpu.uUpd.brownian, state.brownian);
+          gl.uniform1i(gpu.uUpd.reset, gpu.resetFlag);
+          gl.uniform1i(gpu.uUpd.maskTex, 0);
+          gl.uniform1i(gpu.uUpd.vidTex, 1);
+          gl.uniform1i(gpu.uUpd.waveTex, 2);
+
+          gl.bindVertexArray(gpu.updVAOs[rIdx]);
+          gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, gpu.tf);
+          gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, gpu.vbos[wIdx]);
+
+          gl.enable(gl.RASTERIZER_DISCARD);
+          gl.beginTransformFeedback(gl.POINTS);
+          gl.drawArrays(gl.POINTS, 0, count);
+          gl.endTransformFeedback();
+          gl.disable(gl.RASTERIZER_DISCARD);
+
+          gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, 0, null);
+          gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
+          gl.bindVertexArray(null);
+
+          gpu.readIdx = wIdx;
+          gpu.resetFlag = 0;
+        }
+
+        gl.viewport(0, 0, webglCanvas.width, webglCanvas.height);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        const baseAlpha = Math.max(0.035, Math.min(0.14, 0.098 * Math.sqrt(250000 / count)));
+        const activeHex = state.syncColor ? state.scanColor : state.particleColor;
+        const tint = hexToUnitRGB(activeHex);
+        const dprScale = (state.stageW / 1180) * Math.min(1.35, Math.max(0.95, (window.devicePixelRatio || 1) * 0.65));
+
+        gl.useProgram(gpu.rndProg);
+        gl.uniform1f(gpu.uRnd.uPointSize, state.particleSize);
+        gl.uniform1f(gpu.uRnd.uDprScale, dprScale);
+        gl.uniform1f(gpu.uRnd.baseAlpha, baseAlpha);
+        gl.uniform3f(gpu.uRnd.tintRGB, tint[0], tint[1], tint[2]);
+        gl.uniform1f(gpu.uRnd.subjMix, state.subjectTint);
+
+        gl.bindVertexArray(gpu.rndVAOs[gpu.readIdx]);
+        gl.drawArrays(gl.POINTS, 0, count);
+        gl.bindVertexArray(null);
+      }
+
+      function updateAndDrawCPUFallback(dt, scanProg, isScanning) {
+        if (!cpuEngine) return;
+        const w = state.stageW, h = state.stageH;
+        const cap = Math.min(CPU_FALLBACK_CAP, state.particleCount);
+        const currScan = getScanLineNorm(scanProg);
+        extractWavefrontIntersection(currScan, isScanning);
+
+        const activeHex = state.syncColor ? state.scanColor : state.particleColor;
+        const tint = hexToUnitRGB(activeHex);
+        const cr = (tint[0] * 255) | 0, cg = (tint[1] * 255) | 0, cb = (tint[2] * 255) | 0;
+
+        if (state.playing && isScanning && waveValidBins > 0) {
+          const spawnN = Math.min(2400, Math.floor(cap * 0.035));
+          const horiz = (state.scanDir === 'ltr' || state.scanDir === 'rtl');
+          const dx = state.scanDir === 'ltr' ? 1 : state.scanDir === 'rtl' ? -1 : 0;
+          const dy = state.scanDir === 'ttb' ? 1 : state.scanDir === 'btt' ? -1 : 0;
+
+          for (let k = 0; k < spawnN; k++) {
+            const i = cpuEngine.ptr;
+            cpuEngine.ptr = (cpuEngine.ptr + 1) % cap;
+            const bin = ((Math.random() * waveValidBins) | 0) * 4;
+            const cPos = waveStrip[bin] / 255 + (Math.random() - 0.5) * 0.018;
+            const aPos = currScan + (Math.random() - 0.5) * 0.02;
+            cpuEngine.x[i] = (horiz ? aPos : cPos) * w;
+            cpuEngine.y[i] = (horiz ? cPos : aPos) * h;
+
+            const ang = (Math.random() - 0.5) * 2.0;
+            const spd = (1.5 + Math.random() * 3.4) * state.waveSpeed * state.spreadRange;
+            cpuEngine.vx[i] = (dx * Math.cos(ang) - dy * Math.sin(ang)) * spd;
+            cpuEngine.vy[i] = (dx * Math.sin(ang) + dy * Math.cos(ang)) * spd;
+            cpuEngine.age[i] = 0;
+            cpuEngine.life[i] = 2.5 + Math.random() * 3.2;
+            cpuEngine.seed[i] = Math.random() * 60;
+            cpuEngine.alive[i] = 1;
+          }
+        }
+
+        cpuEngine.u32.fill(0);
+        for (let i = 0; i < cap; i++) {
+          if (!cpuEngine.alive[i]) continue;
+          const age = cpuEngine.age[i] + dt;
+          if (age >= cpuEngine.life[i]) { cpuEngine.alive[i] = 0; continue; }
+          cpuEngine.age[i] = age;
+
+          const curl = Math.sin(cpuEngine.x[i] * 0.011 + state.simTime * 1.9 + cpuEngine.seed[i]) * state.curlVortex * 2.1;
+          cpuEngine.vx[i] = cpuEngine.vx[i] * 0.97 + Math.cos(curl) * 0.35 + (Math.random() - 0.5) * state.brownian;
+          cpuEngine.vy[i] = cpuEngine.vy[i] * 0.97 + Math.sin(curl) * 0.35 + (Math.random() - 0.5) * state.brownian;
+
+          const nx = cpuEngine.x[i] + cpuEngine.vx[i] * dt * 55;
+          const ny = cpuEngine.y[i] + cpuEngine.vy[i] * dt * 55;
+          if (nx < 1 || nx >= w - 2 || ny < 1 || ny >= h - 2) { cpuEngine.alive[i] = 0; continue; }
+          cpuEngine.x[i] = nx;
+          cpuEngine.y[i] = ny;
+
+          const randScale = 0.65 + ((cpuEngine.seed[i] * 1.73) % 0.80);
+          const effSize = state.particleSize * randScale;
+          const sizeAtten = 1.0 / Math.max(0.8, Math.pow(Math.max(1.0, state.particleSize / 1.15), 0.95));
+          const baseA = Math.min(210, ((1 - age / cpuEngine.life[i]) * 145 * sizeAtten * Math.min(1.0, effSize + 0.25)) | 0);
+          if (baseA <= 4) continue;
+
+          const cx = nx | 0, cy = ny | 0;
+          if (effSize <= 1.55) {
+            const idx = cy * w + cx;
+            if (baseA >= ((cpuEngine.u32[idx] >>> 24) & 255)) {
+              cpuEngine.u32[idx] = (baseA << 24) | (cb << 16) | (cg << 8) | cr;
+            }
+          } else {
+            const rad = Math.min(4, Math.ceil(effSize * 0.55));
+            const rSqMax = Math.max(1.0, (effSize * 0.55) * (effSize * 0.55));
+            for (let oy = -rad; oy <= rad; oy++) {
+              const py = cy + oy;
+              if (py < 0 || py >= h) continue;
+              const rowOff = py * w;
+              for (let ox = -rad; ox <= rad; ox++) {
+                const px = cx + ox;
+                if (px < 0 || px >= w) continue;
+                const d2 = ox * ox + oy * oy;
+                if (d2 > rSqMax) continue;
+                const falloff = 1.0 - (d2 / (rSqMax + 0.35)) * 0.72;
+                const pa = (baseA * falloff) | 0;
+                const pIdx = rowOff + px;
+                if (pa > ((cpuEngine.u32[pIdx] >>> 24) & 255)) {
+                  cpuEngine.u32[pIdx] = (pa << 24) | (cb << 16) | (cg << 8) | cr;
+                }
+              }
+            }
+          }
+        }
+        cpuEngine.ctx.putImageData(cpuEngine.imgData, 0, 0);
+      }
+
+      // =========================================================================
+      // 5. STAGE ASPECT CONFIGURATION & 4-LEVEL 80PX PYRAMID BLUR
+      // =========================================================================
+      function setStageDimensions(srcW, srcH) {
+        const aspect = srcW / Math.max(1, srcH);
+        let w, h;
+        if (aspect >= 1) {
+          w = 1280;
+          h = Math.max(360, Math.round((1280 / aspect) / 8) * 8);
+        } else {
+          h = 1280;
+          w = Math.max(360, Math.round((1280 * aspect) / 8) * 8);
+        }
+
+        state.stageW = w;
+        state.stageH = h;
+        state.segW = w >> 3; // 160x90 on 16:9, 90x160 on 9:16
+        state.segH = h >> 3;
+
+        exportCanvas.width = w;
+        exportCanvas.height = h;
+        rawCanvas.width = w;
+        rawCanvas.height = h;
+        subjectMaskCanvas.width = w;
+        subjectMaskCanvas.height = h;
+        maskMidFeather.width = w >> 2;
+        maskMidFeather.height = h >> 2;
+        gpuSmoothMask.width = state.segW * 2;
+        gpuSmoothMask.height = state.segH * 2;
+        scannedSubjCanvas.width = w;
+        scannedSubjCanvas.height = h;
+        laserCanvas.width = w;
+        laserCanvas.height = h;
+        webglCanvas.width = w;
+        webglCanvas.height = h;
+
+        // 4-Level Downsampling Pyramid
+        pyr1.width = Math.max(32, Math.round(w / 2.2));
+        pyr1.height = Math.max(32, Math.round(h / 2.2));
+        pyr2.width = Math.max(20, Math.round(w / 5.5));
+        pyr2.height = Math.max(20, Math.round(h / 5.5));
+        pyr3.width = Math.max(12, Math.round(w / 13));
+        pyr3.height = Math.max(12, Math.round(h / 13));
+        pyr4.width = Math.max(8, Math.round(w / 28));
+        pyr4.height = Math.max(8, Math.round(h / 28));
+        pyr4Ping.width = pyr4.width;
+        pyr4Ping.height = pyr4.height;
+
+        segCanvas.width = state.segW;
+        segCanvas.height = state.segH;
+        maskLowCanvas.width = state.segW;
+        maskLowCanvas.height = state.segH;
+        maskLowImg = maskLowCtx.createImageData(state.segW, state.segH);
+
+        const len = state.segW * state.segH;
+        prevLuma = new Float32Array(len);
+        hasPrevLuma = false;
+        rawMask = new Uint8Array(len);
+        closedMask = new Uint8Array(len);
+        segRGB = new Uint8Array(len * 3);
+        subjIndices = new Int32Array(len);
+        subjCount = 0;
+
+        gridPattern = scannedSubjCtx.createPattern(gridTile, 'repeat');
+
+        if (cpuEngine) {
+          cpuEngine.canvas.width = w;
+          cpuEngine.canvas.height = h;
+          cpuEngine.imgData = cpuEngine.ctx.createImageData(w, h);
+          cpuEngine.u32 = new Uint32Array(cpuEngine.imgData.data.buffer);
+        }
+
+        document.getElementById('aspectRatioTag').textContent =
+          w >= h ? `${w}×${h} 横屏原色` : `${w}×${h} 竖屏原色`;
+      }
+
+      function renderPyramidAblationBlur(destCtx, blurPx) {
+        const w = state.stageW, h = state.stageH;
+        if (blurPx <= 0.5) {
+          destCtx.drawImage(rawCanvas, 0, 0);
+          return;
+        }
+
+        [pyr1Ctx, pyr2Ctx, pyr3Ctx, pyr4Ctx, pyr4PingCtx, destCtx].forEach(c => {
+          c.imageSmoothingEnabled = true;
+          c.imageSmoothingQuality = 'high';
+        });
+
+        pyr1Ctx.clearRect(0, 0, pyr1.width, pyr1.height);
+        try { pyr1Ctx.filter = `blur(${Math.min(8, blurPx * 0.18).toFixed(1)}px)`; } catch (_) {}
+        pyr1Ctx.drawImage(rawCanvas, 0, 0, pyr1.width, pyr1.height);
+        try { pyr1Ctx.filter = 'none'; } catch (_) {}
+
+        if (blurPx <= 14) {
+          destCtx.drawImage(rawCanvas, 0, 0);
+          destCtx.globalAlpha = blurPx / 14;
+          destCtx.drawImage(pyr1, 0, 0, w, h);
+          destCtx.globalAlpha = 1.0;
+          return;
+        }
+
+        pyr2Ctx.clearRect(0, 0, pyr2.width, pyr2.height);
+        try { pyr2Ctx.filter = `blur(${Math.min(8, (blurPx - 10) * 0.15).toFixed(1)}px)`; } catch (_) {}
+        pyr2Ctx.drawImage(pyr1, 0, 0, pyr2.width, pyr2.height);
+        try { pyr2Ctx.filter = 'none'; } catch (_) {}
+
+        if (blurPx <= 32) {
+          destCtx.drawImage(pyr1, 0, 0, w, h);
+          destCtx.globalAlpha = (blurPx - 14) / 18;
+          destCtx.drawImage(pyr2, 0, 0, w, h);
+          destCtx.globalAlpha = 1.0;
+          return;
+        }
+
+        pyr3Ctx.clearRect(0, 0, pyr3.width, pyr3.height);
+        pyr3Ctx.drawImage(pyr2, 0, 0, pyr3.width, pyr3.height);
+
+        if (blurPx <= 56) {
+          destCtx.drawImage(pyr2, 0, 0, w, h);
+          pyr2Ctx.clearRect(0, 0, pyr2.width, pyr2.height);
+          pyr2Ctx.drawImage(pyr3, 0, 0, pyr2.width, pyr2.height);
+          destCtx.globalAlpha = (blurPx - 32) / 24;
+          destCtx.drawImage(pyr2, 0, 0, w, h);
+          destCtx.globalAlpha = 1.0;
+          return;
+        }
+
+        // 56px -> 80px Ultra-Deep Ablation Blur with Kawase Multi-Tap Smoothing
+        pyr4Ctx.clearRect(0, 0, pyr4.width, pyr4.height);
+        pyr4Ctx.drawImage(pyr3, 0, 0, pyr4.width, pyr4.height);
+
+        const extra = (blurPx - 56) / 24;
+        const shift = 0.75 + extra * 1.9;
+        for (let p = 0; p < 2; p++) {
+          const d = shift * (p + 1) * 0.7;
+          pyr4PingCtx.clearRect(0, 0, pyr4Ping.width, pyr4Ping.height);
+          pyr4PingCtx.globalAlpha = 0.36;
+          pyr4PingCtx.drawImage(pyr4, 0, 0);
+          pyr4PingCtx.globalAlpha = 0.16;
+          pyr4PingCtx.drawImage(pyr4, -d, -d);
+          pyr4PingCtx.drawImage(pyr4, d, -d);
+          pyr4PingCtx.drawImage(pyr4, -d, d);
+          pyr4PingCtx.drawImage(pyr4, d, d);
+          pyr4PingCtx.globalAlpha = 1.0;
+
+          pyr4Ctx.clearRect(0, 0, pyr4.width, pyr4.height);
+          pyr4Ctx.drawImage(pyr4Ping, 0, 0);
+        }
+
+        destCtx.drawImage(pyr3, 0, 0, w, h);
+        pyr3Ctx.clearRect(0, 0, pyr3.width, pyr3.height);
+        pyr3Ctx.drawImage(pyr4, 0, 0, pyr3.width, pyr3.height);
+        pyr2Ctx.clearRect(0, 0, pyr2.width, pyr2.height);
+        pyr2Ctx.drawImage(pyr3, 0, 0, pyr2.width, pyr2.height);
+        pyr1Ctx.clearRect(0, 0, pyr1.width, pyr1.height);
+        pyr1Ctx.drawImage(pyr2, 0, 0, pyr1.width, pyr1.height);
+
+        destCtx.globalAlpha = 0.45 + extra * 0.55;
+        destCtx.drawImage(pyr1, 0, 0, w, h);
+        destCtx.globalAlpha = 1.0;
+      }
+
+      // =========================================================================
+      // 6. BUILT-IN 60FPS PROCEDURAL DEMOS (16:9 TESLA CURVE & 9:16 DANDELION)
+      // =========================================================================
+      function renderProceduralDemo(tCtx, tSec) {
+        const w = state.stageW, h = state.stageH;
+
+        if (state.demoScene === 'dandelion') {
+          tCtx.fillStyle = '#05060a';
+          tCtx.fillRect(0, 0, w, h);
+
+          const cx = w * 0.47 + Math.sin(tSec * 1.1) * (w * 0.022);
+          const cy = h * 0.46 + Math.cos(tSec * 0.85) * (h * 0.009);
+
+          tCtx.strokeStyle = '#4c5642';
+          tCtx.lineWidth = Math.max(6, w * 0.013);
+          tCtx.lineCap = 'round';
+          tCtx.beginPath();
+          tCtx.moveTo(w * 0.24, h * 1.02);
+          tCtx.quadraticCurveTo(w * 0.34, h * 0.72, cx, cy + 14);
+          tCtx.stroke();
+
+          const coreR = w * 0.065;
+          const cg = tCtx.createRadialGradient(cx, cy, 3, cx, cy, coreR);
+          cg.addColorStop(0, '#e5e2d9');
+          cg.addColorStop(0.55, '#7c786b');
+          cg.addColorStop(1, 'rgba(30,30,28,0)');
+          tCtx.fillStyle = cg;
+          tCtx.beginPath();
+          tCtx.arc(cx, cy, coreR, 0, Math.PI * 2);
+          tCtx.fill();
+
+          const rays = 215;
+          const maxR = w * 0.28;
+          for (let i = 0; i < rays; i++) {
+            const ang = i * 2.399963 + Math.sin(tSec * 2.0 + i * 0.33) * 0.034;
+            const dist = coreR * 0.65 + Math.sqrt(i / rays) * maxR;
+            const sx = cx + Math.cos(ang) * dist;
+            const sy = cy + Math.sin(ang) * dist * 0.96;
+
+            tCtx.strokeStyle = 'rgba(240, 238, 230, 0.38)';
+            tCtx.lineWidth = 1;
+            tCtx.beginPath();
+            tCtx.moveTo(cx + Math.cos(ang) * (coreR * 0.4), cy + Math.sin(ang) * (coreR * 0.4));
+            tCtx.lineTo(sx, sy);
+            tCtx.stroke();
+
+            tCtx.fillStyle = 'rgba(252, 250, 245, 0.90)';
+            tCtx.beginPath();
+            tCtx.arc(sx, sy, 2.2, 0, Math.PI * 2);
+            tCtx.fill();
+          }
+          return;
+        }
+
+        if (state.demoScene === 'dancer') {
+          const bg = tCtx.createRadialGradient(w * 0.5, h * 0.45, 20, w * 0.5, h * 0.5, w * 0.7);
+          bg.addColorStop(0, '#141824');
+          bg.addColorStop(1, '#05060a');
+          tCtx.fillStyle = bg;
+          tCtx.fillRect(0, 0, w, h);
+
+          const decelSpan = Math.max(0.25, state.scanTrigger - state.loopStart);
+          const decel = tSec < state.scanTrigger
+            ? Math.pow(Math.max(0, state.scanTrigger - tSec) / decelSpan, 1.8) * 90
+            : 0;
+          const dx = w * 0.46 - decel + Math.sin(tSec * 1.5) * 18;
+          const dy = h * 0.50 + Math.cos(tSec * 1.9) * 8;
+
+          tCtx.save();
+          tCtx.translate(dx, dy);
+
+          const veil = tCtx.createLinearGradient(-125, -88, 180, 92);
+          veil.addColorStop(0, '#ffffff');
+          veil.addColorStop(0.6, '#dbeafe');
+          veil.addColorStop(1, '#93c5fd');
+          tCtx.fillStyle = veil;
+          tCtx.beginPath();
+          tCtx.moveTo(-22, -60);
+          tCtx.quadraticCurveTo(92, -135 + Math.sin(tSec * 2.7) * 28, 182, -28 + Math.cos(tSec * 2.3) * 22);
+          tCtx.quadraticCurveTo(104, 54 + Math.sin(tSec * 2.0) * 22, -14, 68);
+          tCtx.closePath();
+          tCtx.fill();
+
+          tCtx.fillStyle = '#f8fafc';
+          tCtx.beginPath();
+          tCtx.arc(-8, -106, 19, 0, Math.PI * 2);
+          tCtx.fill();
+
+          tCtx.beginPath();
+          tCtx.moveTo(-26, -82);
+          tCtx.lineTo(16, -78);
+          tCtx.lineTo(32, 34);
+          tCtx.lineTo(-42, 42);
+          tCtx.closePath();
+          tCtx.fill();
+
+          tCtx.strokeStyle = '#f8fafc';
+          tCtx.lineCap = 'round';
+          tCtx.lineWidth = 14;
+          tCtx.beginPath();
+          tCtx.moveTo(-18, -72);
+          tCtx.quadraticCurveTo(-84, -108 + Math.sin(tSec * 2.1) * 15, -135, -58);
+          tCtx.moveTo(14, -72);
+          tCtx.quadraticCurveTo(82, -114, 146, -50 + Math.cos(tSec * 2.3) * 16);
+          tCtx.stroke();
+
+          tCtx.lineWidth = 16;
+          tCtx.beginPath();
+          tCtx.moveTo(-15, 30);
+          tCtx.quadraticCurveTo(-36, 106, -52, 174);
+          tCtx.moveTo(11, 30);
+          tCtx.quadraticCurveTo(62, 86, 110, 144);
+          tCtx.stroke();
+          tCtx.restore();
+          return;
+        }
+
+        // Daylight Mountain Road + Warm Yellow Cliff + White Tesla-like Coupe
+        const sky = tCtx.createLinearGradient(0, 0, 0, h * 0.42);
+        sky.addColorStop(0, '#9ec5fe');
+        sky.addColorStop(1, '#dbeafe');
+        tCtx.fillStyle = sky;
+        tCtx.fillRect(0, 0, w, h * 0.42);
+
+        tCtx.fillStyle = '#434b56';
+        tCtx.beginPath();
+        tCtx.moveTo(w * 0.34, h * 0.36);
+        tCtx.quadraticCurveTo(w * 0.62, h * 0.08, w, h * 0.22);
+        tCtx.lineTo(w, h * 0.44);
+        tCtx.lineTo(w * 0.34, h * 0.44);
+        tCtx.closePath();
+        tCtx.fill();
+
+        const road = tCtx.createLinearGradient(0, h * 0.32, 0, h);
+        road.addColorStop(0, '#57565a');
+        road.addColorStop(0.5, '#4b4a4e');
+        road.addColorStop(1, '#3b3a3e');
+        tCtx.fillStyle = road;
+        tCtx.fillRect(0, h * 0.31, w, h * 0.69);
+
+        tCtx.strokeStyle = '#7c7b80';
+        tCtx.lineWidth = 9;
+        tCtx.beginPath();
+        tCtx.moveTo(w * 0.56, h * 0.28);
+        tCtx.quadraticCurveTo(w * 0.84, h * 0.29, w, h * 0.33);
+        tCtx.stroke();
+
+        tCtx.strokeStyle = 'rgba(235, 236, 240, 0.88)';
+        tCtx.lineWidth = 5;
+        tCtx.beginPath();
+        tCtx.moveTo(0, h * 0.86);
+        tCtx.quadraticCurveTo(w * 0.38, h * 0.72, w * 0.75, h * 0.52);
+        tCtx.stroke();
+
+        tCtx.strokeStyle = '#eab308';
+        tCtx.lineWidth = 5;
+        for (const off of [-4.5, 4.5]) {
+          tCtx.beginPath();
+          tCtx.moveTo(w * 0.14, h + off);
+          tCtx.quadraticCurveTo(w * 0.78, h * 0.66 + off, w * 0.95, h * 0.38 + off);
+          tCtx.stroke();
+        }
+
+        const cliff = tCtx.createLinearGradient(0, 0, w * 0.56, h * 0.68);
+        cliff.addColorStop(0, '#d99b66');
+        cliff.addColorStop(0.5, '#c87d4b');
+        cliff.addColorStop(1, '#9e5834');
+        tCtx.fillStyle = cliff;
+        tCtx.beginPath();
+        tCtx.moveTo(0, 0);
+        tCtx.lineTo(w * 0.43, 0);
+        tCtx.quadraticCurveTo(w * 0.56, h * 0.34, w * 0.59, h * 0.49);
+        tCtx.lineTo(0, h * 0.78);
+        tCtx.closePath();
+        tCtx.fill();
+
+        tCtx.fillStyle = 'rgba(138, 58, 28, 0.30)';
+        for (let i = 0; i < 24; i++) {
+          const rx = (i * 43) % (w * 0.45);
+          const ry = ((i * 79) % (h * 0.65)) * (1 - rx / (w * 0.72));
+          tCtx.beginPath();
+          tCtx.moveTo(rx, ry);
+          tCtx.lineTo(rx + 25, ry + 11);
+          tCtx.lineTo(rx + 9, ry + 28);
+          tCtx.closePath();
+          tCtx.fill();
+        }
+
+        // Fast entry & smooth deceleration (loopStart -> scanTrigger), slow-motion cornering after scanTrigger!
+        const decelSpan = Math.max(0.25, state.scanTrigger - state.loopStart);
+        let carProg;
+        if (tSec < state.scanTrigger) {
+          const p = Math.max(0, Math.min(1, (tSec - state.loopStart) / decelSpan));
+          carProg = (1 - Math.pow(1 - p, 2.6)) * 0.35;
+        } else {
+          const rem = Math.max(0.5, state.loopEnd - state.scanTrigger);
+          carProg = 0.35 + Math.min(1, (tSec - state.scanTrigger) / rem) * 0.21;
+        }
+
+        const carX = w * (0.64 - carProg * 0.19);
+        const carY = h * (0.47 + carProg * 0.11);
+        const carScale = (w / 1280) * (0.95 + carProg * 0.18);
+
+        tCtx.save();
+        tCtx.translate(carX, carY);
+        tCtx.scale(carScale, carScale);
+        tCtx.rotate(-0.045);
+
+        tCtx.fillStyle = 'rgba(12, 13, 18, 0.78)';
+        tCtx.beginPath();
+        tCtx.ellipse(-8, 86, 205, 26, -0.02, 0, Math.PI * 2);
+        tCtx.fill();
+
+        const wheel = (wx, wy, rx, ry) => {
+          tCtx.fillStyle = '#141519';
+          tCtx.beginPath();
+          tCtx.ellipse(wx, wy, rx, ry, 0, 0, Math.PI * 2);
+          tCtx.fill();
+          tCtx.strokeStyle = '#52525b';
+          tCtx.lineWidth = 3;
+          tCtx.beginPath();
+          tCtx.ellipse(wx, wy, rx * 0.64, ry * 0.64, tSec * 5, 0, Math.PI * 2);
+          tCtx.stroke();
+        };
+        wheel(172, 42, 24, 42);
+        wheel(36, 62, 28, 48);
+        wheel(-148, 56, 22, 40);
+
+        const bodyG = tCtx.createLinearGradient(-195, -55, 195, 78);
+        bodyG.addColorStop(0, '#ffffff');
+        bodyG.addColorStop(0.55, '#f8fafc');
+        bodyG.addColorStop(1, '#dce3ec');
+        tCtx.fillStyle = bodyG;
+        tCtx.beginPath();
+        tCtx.moveTo(-194, 34);
+        tCtx.quadraticCurveTo(-198, -8, -142, -26);
+        tCtx.quadraticCurveTo(-82, -78, 28, -80);
+        tCtx.quadraticCurveTo(126, -76, 184, -18);
+        tCtx.quadraticCurveTo(202, 14, 192, 48);
+        tCtx.lineTo(42, 74);
+        tCtx.quadraticCurveTo(-72, 78, -182, 62);
+        tCtx.closePath();
+        tCtx.fill();
+
+        tCtx.fillStyle = '#181c24';
+        tCtx.beginPath();
+        tCtx.moveTo(-126, -24);
+        tCtx.quadraticCurveTo(-68, -70, 24, -71);
+        tCtx.quadraticCurveTo(104, -68, 152, -22);
+        tCtx.lineTo(28, -16);
+        tCtx.closePath();
+        tCtx.fill();
+
+        tCtx.fillStyle = '#e2e8f0';
+        tCtx.strokeStyle = '#475569';
+        tCtx.lineWidth = 2;
+        tCtx.beginPath();
+        tCtx.moveTo(-178, -2);
+        tCtx.quadraticCurveTo(-152, -16, -124, -4);
+        tCtx.quadraticCurveTo(-150, 6, -178, -2);
+        tCtx.fill();
+        tCtx.stroke();
+
+        tCtx.beginPath();
+        tCtx.moveTo(-36, 4);
+        tCtx.quadraticCurveTo(-2, -12, 22, -4);
+        tCtx.quadraticCurveTo(4, 10, -36, 4);
+        tCtx.fill();
+        tCtx.stroke();
+
+        tCtx.fillStyle = '#1e2028';
+        tCtx.fillRect(-168, 46, 136, 9);
+        tCtx.restore();
+      }
+
+      // =========================================================================
+      // 7. UNIVERSAL FOREGROUND SUBJECT MASKING + TAP-TO-LOCK
+      // =========================================================================
+      function detectForegroundSubject() {
+        const sw = state.segW, sh = state.segH;
+        segCtx.drawImage(rawCanvas, 0, 0, sw, sh);
+        const img = segCtx.getImageData(0, 0, sw, sh).data;
+
+        const bgRefs = [];
+        const borderCoords = [
+          [4, 4], [sw >> 1, 4], [sw - 5, 4],
+          [4, sh >> 1], [sw - 5, sh >> 1],
+          [8, sh - 5], [sw >> 1, sh - 5], [sw - 9, sh - 5]
+        ];
+        for (let i = 0; i < borderCoords.length; i++) {
+          const p4 = (borderCoords[i][1] * sw + borderCoords[i][0]) * 4;
+          bgRefs.push(img[p4], img[p4 + 1], img[p4 + 2]);
+        }
+
+        const sens = state.segSensitivity;
+        const lock = state.tapLock;
+
+        for (let y = 0; y < sh; y++) {
+          const ny = y / sh;
+          const ey = Math.min(1, Math.min(y, sh - 1 - y) / 4);
+          for (let x = 0; x < sw; x++) {
+            const idx = y * sw + x;
+            const p4 = idx * 4;
+            const r = img[p4], g = img[p4 + 1], b = img[p4 + 2];
+
+            segRGB[idx * 3] = r;
+            segRGB[idx * 3 + 1] = g;
+            segRGB[idx * 3 + 2] = b;
+
+            const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+            const motion = hasPrevLuma ? Math.abs(luma - prevLuma[idx]) : 0;
+            prevLuma[idx] = luma;
+
+            const nx = x / sw;
+            const ex = Math.min(1, Math.min(x, sw - 1 - x) / 4);
+
+            let score = 0;
+            if (lock.active) {
+              const dc = Math.hypot(r - lock.r, g - lock.g, b - lock.b);
+              const ds = Math.hypot(nx - lock.nx, ny - lock.ny);
+              if (dc < 72 * sens && ds < 0.36) {
+                score = (1 - dc / (78 * sens)) * 1.15 + (1 - ds / 0.38) * 0.55;
+              }
+            } else {
+              let minBg = 999;
+              for (let c = 0; c < bgRefs.length; c += 3) {
+                const d = Math.hypot(r - bgRefs[c], g - bgRefs[c + 1], b - bgRefs[c + 2]);
+                if (d < minBg) minBg = d;
+              }
+              const warmPenalty = (r - b > 26 && luma < 224) ? 0.34 : 1.0;
+              const neutralBoost = (luma > 186 && Math.abs(r - b) < 22) ? 0.44 : 0.0;
+              const centerBias = 1.0 - 0.36 * Math.hypot(nx - 0.5, ny - 0.5);
+
+              score = ((minBg / 86) * 0.78 + (motion / 22) * 0.45 + neutralBoost)
+                * warmPenalty * centerBias * ex * ey * sens;
+            }
+            rawMask[idx] = score > 0.55 ? 1 : 0;
+          }
+        }
+        hasPrevLuma = true;
+
+        // Morphological Hole-Filling Envelope
+        const dilated = new Uint8Array(sw * sh);
+        for (let y = 1; y < sh - 1; y++) {
+          let fX = -1, lX = -1, cnt = 0;
+          for (let x = 1; x < sw - 1; x++) {
+            const idx = y * sw + x;
+            if (rawMask[idx] || rawMask[idx - 1] || rawMask[idx + 1] || rawMask[idx - sw] || rawMask[idx + sw]) {
+              dilated[idx] = 1;
+              cnt++;
+              if (fX < 0) fX = x;
+              lX = x;
+            }
+          }
+          if (cnt >= 5 && (lX - fX) < sw * 0.54) {
+            for (let x = fX; x <= lX; x++) dilated[y * sw + x] = 1;
+          }
+        }
+
+        let minX = sw, maxX = 0, minY = sh, maxY = 0, valid = 0;
+        subjCount = 0;
+        const mData = maskLowImg.data;
+
+        for (let y = 1; y < sh - 1; y++) {
+          for (let x = 1; x < sw - 1; x++) {
+            const idx = y * sw + x;
+            const on = dilated[idx] && (dilated[idx - 1] + dilated[idx + 1] + dilated[idx - sw] + dilated[idx + sw] >= 2);
+            closedMask[idx] = on ? 1 : 0;
+
+            const p4 = idx * 4;
+            mData[p4] = 255;
+            mData[p4 + 1] = 255;
+            mData[p4 + 2] = 255;
+            mData[p4 + 3] = on ? 255 : 0;
+
+            if (on) {
+              valid++;
+              subjIndices[subjCount++] = idx;
+              if (x < minX) minX = x;
+              if (x > maxX) maxX = x;
+              if (y < minY) minY = y;
+              if (y > maxY) maxY = y;
+            }
+          }
+        }
+
+        if (valid > 16) {
+          const nMinX = Math.max(0.02, (minX - 2) / sw);
+          const nMaxX = Math.min(0.98, (maxX + 2) / sw);
+          const nMinY = Math.max(0.02, (minY - 2) / sh);
+          const nMaxY = Math.min(0.98, (maxY + 2) / sh);
+
+          subjBounds.minX += (nMinX - subjBounds.minX) * 0.28;
+          subjBounds.maxX += (nMaxX - subjBounds.maxX) * 0.28;
+          subjBounds.minY += (nMinY - subjBounds.minY) * 0.28;
+          subjBounds.maxY += (nMaxY - subjBounds.maxY) * 0.28;
+          subjBounds.cx = (subjBounds.minX + subjBounds.maxX) * 0.5;
+          subjBounds.cy = (subjBounds.minY + subjBounds.maxY) * 0.5;
+
+          if (lock.active) {
+            lock.nx += (subjBounds.cx - lock.nx) * 0.12;
+            lock.ny += (subjBounds.cy - lock.ny) * 0.12;
+          }
+        }
+
+        maskLowCtx.putImageData(maskLowImg, 0, 0);
+
+        gpuSmoothMaskCtx.fillStyle = '#000';
+        gpuSmoothMaskCtx.fillRect(0, 0, gpuSmoothMask.width, gpuSmoothMask.height);
+        gpuSmoothMaskCtx.imageSmoothingEnabled = true;
+        try { gpuSmoothMaskCtx.filter = 'blur(2px)'; } catch (_) {}
+        gpuSmoothMaskCtx.drawImage(maskLowCanvas, 0, 0, gpuSmoothMask.width, gpuSmoothMask.height);
+        try { gpuSmoothMaskCtx.filter = 'none'; } catch (_) {}
+
+        subjectMaskCtx.clearRect(0, 0, state.stageW, state.stageH);
+        subjectMaskCtx.imageSmoothingEnabled = true;
+        subjectMaskCtx.imageSmoothingQuality = 'high';
+
+        maskMidFeatherCtx.clearRect(0, 0, maskMidFeather.width, maskMidFeather.height);
+        maskMidFeatherCtx.imageSmoothingEnabled = true;
+        maskMidFeatherCtx.drawImage(maskLowCanvas, 0, 0, maskMidFeather.width, maskMidFeather.height);
+
+        const fPx = state.blurRadius > 34 ? 2.5 + ((state.blurRadius - 34) / 46) * 8.5 : 2.2;
+        try { subjectMaskCtx.filter = `blur(${fPx.toFixed(1)}px)`; } catch (_) {}
+        subjectMaskCtx.drawImage(maskMidFeather, 0, 0, state.stageW, state.stageH);
+        try { subjectMaskCtx.filter = 'none'; } catch (_) {}
+      }
+
+      // =========================================================================
+      // 8. POETIC TRACKING UI (`[ ]` RETICLES, HAIRLINES & SERIF ITALIC)
+      // =========================================================================
+      const hudPool = Array.from({ length: 56 }, (_, i) => ({
+        u: 0.12 + ((i * 0.618034) % 0.76),
+        v: 0.12 + ((i * 0.381966) % 0.76),
+        x: 640,
+        y: 360,
+        phase: (i * 0.71) % 1.0,
+        size: i < 4 ? 28 + (i % 3) * 12 : 8 + (i % 4) * 4.5,
+        fullBox: i % 5 === 0,
+        hasPoem: i % 4 === 0,
+        poem: POETIC_LINES[i % POETIC_LINES.length],
+        idCode: 108 + ((i * 79) % 885)
+      }));
+      let hudTick = 0;
+
+      function drawReticleBrackets(tCtx, cx, cy, hw, hh, len) {
+        const x0 = cx - hw, x1 = cx + hw;
+        const y0 = cy - hh, y1 = cy + hh;
+        const c = Math.min(len, hw * 0.65, hh * 0.65);
+        tCtx.beginPath();
+        tCtx.moveTo(x0, y0 + c); tCtx.lineTo(x0, y0); tCtx.lineTo(x0 + c, y0);
+        tCtx.moveTo(x1 - c, y0); tCtx.lineTo(x1, y0); tCtx.lineTo(x1, y0 + c);
+        tCtx.moveTo(x1, y1 - c); tCtx.lineTo(x1, y1); tCtx.lineTo(x1 - c, y1);
+        tCtx.moveTo(x0 + c, y1); tCtx.lineTo(x0, y1); tCtx.lineTo(x0, y1 - c);
+        tCtx.stroke();
+      }
+
+      function renderPoeticHUD(tCtx, scanProg, tSec) {
+        hudTick++;
+        const w = state.stageW, h = state.stageH;
+        const preScan = scanProg <= 0.004;
+        // During deceleration before scanTrigger: ONLY 3 subtle thin white lead boxes on subject!
+        const total = preScan ? 3 : state.hudCount;
+
+        const minX = subjBounds.minX * w, maxX = subjBounds.maxX * w;
+        const minY = subjBounds.minY * h, maxY = subjBounds.maxY * h;
+        const bw = Math.max(40, maxX - minX);
+        const bh = Math.max(40, maxY - minY);
+
+        const dirVec = state.scanDir === 'ltr' ? [1, 0]
+          : state.scanDir === 'rtl' ? [-1, 0]
+          : state.scanDir === 'ttb' ? [0, 1] : [0, -1];
+        const scanNorm = getScanLineNorm(scanProg);
+
+        const active = [];
+        for (let i = 0; i < total; i++) {
+          const item = hudPool[i];
+          if (hudTick % 14 === (i % 14)) {
+            item.idCode = 102 + ((Math.random() * 895) | 0);
+          }
+
+          let tx = minX + item.u * bw;
+          let ty = minY + item.v * bh;
+
+          if (!preScan && i >= 6) {
+            if (state.scanDir === 'ltr' || state.scanDir === 'rtl') tx = scanNorm * w;
+            else ty = scanNorm * h;
+
+            const cyc = (tSec * 0.23 + item.phase) % 1.0;
+            const reach = Math.pow(cyc, 0.72) * (0.27 * state.spreadRange);
+            const swirl = Math.sin(tSec * 1.15 + i * 1.7) * 1.12 * state.curlVortex;
+            const ca = Math.cos(swirl), sa = Math.sin(swirl);
+            const vx = dirVec[0] * ca - dirVec[1] * sa;
+            const vy = dirVec[0] * sa + dirVec[1] * ca;
+            tx = Math.max(24, Math.min(w - 24, tx + vx * reach * w));
+            ty = Math.max(24, Math.min(h - 24, ty + vy * reach * h));
+          } else if (subjCount > 0) {
+            const gx = Math.max(0, Math.min(state.segW - 1, (tx / w * state.segW) | 0));
+            const gy = Math.max(0, Math.min(state.segH - 1, (ty / h * state.segH) | 0));
+            if (!closedMask[gy * state.segW + gx]) {
+              const fb = subjIndices[(i * 41) % subjCount];
+              tx = ((fb % state.segW) + 0.5) * (w / state.segW);
+              ty = (((fb / state.segW) | 0) + 0.5) * (h / state.segH);
+            }
+          }
+
+          item.x += (tx - item.x) * 0.16;
+          item.y += (ty - item.y) * 0.16;
+          active.push(item);
+        }
+
+        tCtx.save();
+
+        if (!preScan) {
+          tCtx.lineWidth = 0.85;
+          tCtx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+          tCtx.beginPath();
+          for (let i = 0; i < active.length; i++) {
+            for (let j = i + 1; j < Math.min(active.length, i + 4); j++) {
+              const d = Math.hypot(active[i].x - active[j].x, active[i].y - active[j].y);
+              if (d > 26 && d < 175) {
+                tCtx.moveTo(active[i].x, active[i].y);
+                tCtx.lineTo(active[j].x, active[j].y);
+              }
+            }
+          }
+          tCtx.stroke();
+        }
+
+        const scale = Math.max(0.85, Math.min(1.15, Math.min(w, h) / 680));
+        let poems = 0;
+        const maxPoems = preScan ? 0 : 7;
+
+        for (let i = 0; i < active.length; i++) {
+          const n = active[i];
+          const hw = n.size * scale;
+          const hh = n.size * 0.74 * scale;
+
+          tCtx.lineWidth = 1;
+          tCtx.strokeStyle = 'rgba(255, 255, 255, 0.60)';
+          if (n.fullBox || i < 3) {
+            tCtx.strokeRect(n.x - hw, n.y - hh, hw * 2, hh * 2);
+          } else {
+            drawReticleBrackets(tCtx, n.x, n.y, hw, hh, 4.5);
+          }
+
+          if (i % 2 === 0 || preScan) {
+            tCtx.font = `500 ${Math.round(11 * scale)}px "JetBrains Mono", monospace`;
+            tCtx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+            tCtx.shadowColor = 'rgba(0,0,0,0.82)';
+            tCtx.shadowBlur = 4;
+            tCtx.fillText(String(n.idCode), n.x - hw, n.y - hh - 4);
+          }
+
+          if (!preScan && n.hasPoem && poems < maxPoems) {
+            poems++;
+            tCtx.font = `italic 600 ${Math.round(15 * scale)}px "Cormorant Garamond", Georgia, serif`;
+            tCtx.fillStyle = 'rgba(255, 255, 255, 0.96)';
+            tCtx.shadowColor = 'rgba(0,0,0,0.88)';
+            tCtx.shadowBlur = 6;
+            const px = Math.min(w - 235 * scale, Math.max(12, n.x + hw + 6));
+            tCtx.fillText(n.poem, px, n.y + 4);
+          }
+        }
+
+        // Animated Cyan Ripple Feedback on Tap-to-Lock
+        if (state.tapLock.ripple < 1.0) {
+          const p = state.tapLock.ripple;
+          tCtx.shadowBlur = 12;
+          tCtx.shadowColor = '#38bdf8';
+          tCtx.strokeStyle = `rgba(56, 189, 248, ${(1 - p).toFixed(2)})`;
+          tCtx.lineWidth = 2.2;
+          tCtx.beginPath();
+          tCtx.arc(state.tapLock.rx * w, state.tapLock.ry * h, 10 + p * 62, 0, Math.PI * 2);
+          tCtx.stroke();
+        }
+
+        tCtx.restore();
+      }
+
+      // =========================================================================
+      // 9. MASTER 60FPS RENDER LOOP
+      // =========================================================================
+      const sourceVideo = document.getElementById('sourceVideo');
+      let lastTime = performance.now();
+      let fpsAccum = 0, fpsCount = 0, currentFps = 60, uiTick = 0;
+
+      function masterLoop(now) {
+        const rawDt = (now - lastTime) * 0.001;
+        lastTime = now;
+        const dt = Math.min(0.045, Math.max(0.001, rawDt));
+
+        fpsAccum += rawDt;
+        fpsCount++;
+        if (fpsAccum >= 0.5) {
+          currentFps = Math.round(fpsCount / fpsAccum);
+          fpsAccum = 0;
+          fpsCount = 0;
+        }
+
+        if (state.tapLock.ripple < 1.0) {
+          state.tapLock.ripple = Math.min(1.0, state.tapLock.ripple + dt * 2.1);
+        }
+
+        const w = state.stageW, h = state.stageH;
+
+        // 1. Update Source Clock & Draw 100% Original Un-Darkened Frame
+        if (state.mode === 'video' && state.hasVideo && sourceVideo.readyState >= 2) {
+          if (state.playing) {
+            if (sourceVideo.currentTime < state.loopStart - 0.12 || sourceVideo.currentTime >= state.loopEnd) {
+              sourceVideo.currentTime = state.loopStart;
+              resetParticles();
+            }
+          }
+          state.simTime = sourceVideo.currentTime;
+          const vw = sourceVideo.videoWidth || w;
+          const vh = sourceVideo.videoHeight || h;
+          const sc = Math.max(w / vw, h / vh) * state.edgeCrop;
+          const dw = vw * sc, dh = vh * sc;
+          rawCtx.fillStyle = '#000';
+          rawCtx.fillRect(0, 0, w, h);
+          rawCtx.drawImage(sourceVideo, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+        } else {
+          if (state.playing) {
+            state.simTime += dt;
+            if (state.simTime >= state.loopEnd) {
+              state.simTime = state.loopStart;
+              resetParticles();
+            }
+          }
+          rawCtx.save();
+          if (state.edgeCrop > 1.001) {
+            const z = state.edgeCrop;
+            rawCtx.translate(w * 0.5 * (1 - z), h * 0.5 * (1 - z));
+            rawCtx.scale(z, z);
+          }
+          renderProceduralDemo(rawCtx, state.simTime);
+          rawCtx.restore();
+        }
+
+        // 2. Scan Timing Choreography (0% before scanTrigger, 0->100% across subject, 100% after)
+        const trig = Math.max(state.loopStart, Math.min(state.loopEnd - 0.3, state.scanTrigger));
+        const endScan = Math.min(state.loopEnd, trig + Math.max(0.4, state.scanDuration));
+
+        let scanProg = 0;
+        let isScanning = false;
+        if (state.simTime < trig) {
+          scanProg = 0;
+        } else if (state.simTime <= endScan) {
+          scanProg = (state.simTime - trig) / Math.max(0.1, endScan - trig);
+          isScanning = true;
+        } else {
+          scanProg = 1.0;
+        }
+
+        // 3. Universal Foreground Subject Segmentation
+        detectForegroundSubject();
+
+        // 4. Base Layer: 100% Original Video Frame
+        ctx.drawImage(rawCanvas, 0, 0);
+
+        if (state.previewMask) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(0,0,0,0.62)';
+          ctx.fillRect(0, 0, w, h);
+          ctx.globalAlpha = 0.88;
+          ctx.drawImage(subjectMaskCanvas, 0, 0);
+          ctx.strokeStyle = '#10b981';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(
+            subjBounds.minX * w,
+            subjBounds.minY * h,
+            (subjBounds.maxX - subjBounds.minX) * w,
+            (subjBounds.maxY - subjBounds.minY) * h
+          );
+          ctx.restore();
+        }
+
+        // 5. Scanned Subject Double Blur (0-80px) + Digital Grid + Subject-Clipped Laser Scanline
+        if (scanProg > 0.002) {
+          const sMinX = subjBounds.minX * w, sMaxX = subjBounds.maxX * w;
+          const sMinY = subjBounds.minY * h, sMaxY = subjBounds.maxY * h;
+
+          let cx = 0, cy = 0, cw = w, ch = h, laserPos = 0;
+          if (state.scanDir === 'ltr') {
+            laserPos = sMinX + (sMaxX - sMinX) * scanProg;
+            cw = laserPos;
+          } else if (state.scanDir === 'rtl') {
+            laserPos = sMaxX - (sMaxX - sMinX) * scanProg;
+            cx = laserPos;
+            cw = w - laserPos;
+          } else if (state.scanDir === 'ttb') {
+            laserPos = sMinY + (sMaxY - sMinY) * scanProg;
+            ch = laserPos;
+          } else {
+            laserPos = sMaxY - (sMaxY - sMinY) * scanProg;
+            cy = laserPos;
+            ch = h - laserPos;
+          }
+
+          scannedSubjCtx.clearRect(0, 0, w, h);
+          scannedSubjCtx.save();
+          scannedSubjCtx.beginPath();
+          scannedSubjCtx.rect(cx, cy, Math.max(0, cw), Math.max(0, ch));
+          scannedSubjCtx.clip();
+
+          renderPyramidAblationBlur(scannedSubjCtx, state.blurRadius);
+
+          if (state.gridAlpha > 0.01) {
+            scannedSubjCtx.globalAlpha = state.gridAlpha;
+            scannedSubjCtx.fillStyle = gridPattern;
+            scannedSubjCtx.fillRect(cx, cy, cw, ch);
+            scannedSubjCtx.globalAlpha = 1.0;
+          }
+          scannedSubjCtx.restore();
+
+          // Clip strictly inside subject mask ONLY!
+          scannedSubjCtx.globalCompositeOperation = 'destination-in';
+          scannedSubjCtx.drawImage(subjectMaskCanvas, 0, 0);
+          scannedSubjCtx.globalCompositeOperation = 'source-over';
+          ctx.drawImage(scannedSubjCanvas, 0, 0);
+
+          // Glowing Laser Scanline Strictly Clipped Inside Subject Mask ONLY!
+          if (isScanning) {
+            laserCtx.clearRect(0, 0, w, h);
+            laserCtx.save();
+            laserCtx.strokeStyle = state.scanColor;
+            laserCtx.shadowColor = state.scanColor;
+            laserCtx.shadowBlur = 18;
+            laserCtx.lineWidth = 2.6;
+            laserCtx.beginPath();
+            if (state.scanDir === 'ltr' || state.scanDir === 'rtl') {
+              laserCtx.moveTo(laserPos, Math.max(0, sMinY - 12));
+              laserCtx.lineTo(laserPos, Math.min(h, sMaxY + 12));
+            } else {
+              laserCtx.moveTo(Math.max(0, sMinX - 12), laserPos);
+              laserCtx.lineTo(Math.min(w, sMaxX + 12), laserPos);
+            }
+            laserCtx.stroke();
+            laserCtx.restore();
+
+            laserCtx.globalCompositeOperation = 'destination-in';
+            laserCtx.drawImage(maskLowCanvas, 0, 0, w, h);
+            laserCtx.globalCompositeOperation = 'source-over';
+            ctx.drawImage(laserCanvas, 0, 0);
+          }
+        }
+
+        // 6. Composite 1,000,000 WebGL2 Point-Cloud Mist (or 2D Safe Fallback)
+        if (gpu.active) {
+          updateAndDrawGPUParticles(dt, scanProg, isScanning);
+          ctx.drawImage(webglCanvas, 0, 0, w, h);
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = 0.55;
+          ctx.drawImage(webglCanvas, 0, 0, w, h);
+          ctx.restore();
+        } else if (cpuEngine) {
+          updateAndDrawCPUFallback(dt, scanProg, isScanning);
+          ctx.drawImage(cpuEngine.canvas, 0, 0, w, h);
+        }
+
+        // 7. Poetic Machine-Vision Tracking UI
+        renderPoeticHUD(ctx, scanProg, state.simTime);
+
+        // 8. Throttled Scrubber & Status Tag Sync
+        uiTick++;
+        if (uiTick % 3 === 0) {
+          const span = Math.max(0.5, state.loopEnd - state.loopStart);
+          const pct = Math.max(0, Math.min(100, ((state.simTime - state.loopStart) / span) * 100));
+          document.getElementById('playheadLine').style.left = `${pct.toFixed(1)}%`;
+          document.getElementById('timeLabel').textContent =
+            `${state.simTime.toFixed(2)} / ${state.loopEnd.toFixed(2)}s`;
+
+          const pTotal = gpu.active ? state.particleCount : Math.min(CPU_FALLBACK_CAP, state.particleCount);
+          document.getElementById('liveEngineTag').textContent =
+            `${currentFps}fps · ${gpu.active ? 'GPU' : '2D'} ${Math.round(pTotal / 10000)}万粒`;
+        }
+
+        requestAnimationFrame(masterLoop);
+      }
+
+      // =========================================================================
+      // 10. ERROR-ISOLATED UI HANDLERS, UPLOAD, DRAG-DROP & MP4/WEBM EXPORT
+      // =========================================================================
+      function syncTimelineSegmentsUI() {
+        const span = Math.max(0.5, state.loopEnd - state.loopStart);
+        const leadPct = Math.max(0, Math.min(88, ((state.scanTrigger - state.loopStart) / span) * 100));
+        const scanPct = Math.max(5, Math.min(100 - leadPct, (state.scanDuration / span) * 100));
+        const inkPct = Math.max(0, 100 - leadPct - scanPct);
+
+        document.getElementById('phaseBarLead').style.width = `${leadPct.toFixed(1)}%`;
+        document.getElementById('phaseBarScan').style.width = `${scanPct.toFixed(1)}%`;
+        document.getElementById('phaseBarInk').style.width = `${inkPct.toFixed(1)}%`;
+      }
+
+      function syncTimingSlidersUI() {
+        document.getElementById('rngLoopStart').value = state.loopStart;
+        document.getElementById('valLoopStart').textContent = `${state.loopStart.toFixed(2)}s`;
+        document.getElementById('rngLoopEnd').value = state.loopEnd;
+        document.getElementById('valLoopEnd').textContent = `${state.loopEnd.toFixed(2)}s`;
+        document.getElementById('rngScanTrigger').value = state.scanTrigger;
+        document.getElementById('valScanTrigger').textContent = `${state.scanTrigger.toFixed(2)}s`;
+        document.getElementById('rngScanDuration').value = state.scanDuration;
+        document.getElementById('valScanDuration').textContent = `${state.scanDuration.toFixed(2)}s`;
+        const cropPct = Math.round(state.edgeCrop * 100);
+        document.getElementById('rngEdgeCrop').value = cropPct;
+        document.getElementById('valEdgeCrop').textContent = `${cropPct}%`;
+        syncTimelineSegmentsUI();
+      }
+
+      function syncSourceButtonsUI() {
+        const upBtn = document.getElementById('btnUseUploaded');
+        if (state.hasVideo) {
+          upBtn.classList.remove('is-hidden');
+          upBtn.className = state.mode === 'video'
+            ? 'col-span-2 py-2 px-3 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold cursor-pointer'
+            : 'col-span-2 py-2 px-3 rounded-xl bg-zinc-800/85 border border-white/15 text-emerald-300 font-medium cursor-pointer';
+        }
+        const carActive = state.mode === 'demo' && state.demoScene === 'car';
+        const danActive = state.mode === 'demo' && state.demoScene === 'dandelion';
+        const dncActive = state.mode === 'demo' && state.demoScene === 'dancer';
+        document.getElementById('btnDemoCar').className = carActive
+          ? 'py-2 px-2.5 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-semibold cursor-pointer'
+          : 'py-2 px-2.5 rounded-xl bg-zinc-800/85 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer';
+        document.getElementById('btnDemoDandelion').className = danActive
+          ? 'py-2 px-2.5 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-semibold cursor-pointer'
+          : 'py-2 px-2.5 rounded-xl bg-zinc-800/85 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer';
+        document.getElementById('btnDemoDancer').className = dncActive
+          ? 'col-span-2 py-1.5 px-2.5 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-semibold cursor-pointer'
+          : 'col-span-2 py-1.5 px-2.5 rounded-xl bg-zinc-800/85 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer';
+      }
+
+      // Reliable Video Loader (No crossOrigin, supports local blob + ~11s auto-preset)
+      function handleVideoFile(file) {
+        if (!file) return;
+        const shortName = file.name.length > 24 ? file.name.slice(0, 21) + '...' : file.name;
+        flashStatus(`正在载入: ${shortName}`);
+
+        const prevUrl = state.blobUrl;
+        const nextUrl = URL.createObjectURL(file);
+        state.blobUrl = nextUrl;
+
+        sourceVideo.pause();
+        sourceVideo.src = nextUrl;
+        sourceVideo.load();
+
+        let ready = false;
+        const onLoaded = () => {
+          if (ready || !sourceVideo.videoWidth) return;
+          ready = true;
+          if (prevUrl && prevUrl !== nextUrl) {
+            try { URL.revokeObjectURL(prevUrl); } catch (_) {}
+          }
+
+          setStageDimensions(sourceVideo.videoWidth, sourceVideo.videoHeight);
+
+          const dur = Number.isFinite(sourceVideo.duration) && sourceVideo.duration > 0.5
+            ? sourceVideo.duration : 11.36;
+
+          document.getElementById('rngLoopEnd').max = Math.max(15, Math.ceil(dur)).toString();
+          document.getElementById('rngLoopStart').max = Math.max(2, Math.floor(dur - 0.6)).toString();
+          document.getElementById('rngScanTrigger').max = Math.max(3, Math.ceil(dur - 0.3)).toString();
+
+          // Auto-detect ~11s recording -> 1.45s - 10.75s, scanTrigger 2.35s, 104% edge crop
+          if (dur >= 9.2 && dur <= 15.0) {
+            state.loopStart = 1.45;
+            state.loopEnd = Number(Math.min(dur - 0.20, 10.75).toFixed(2));
+            state.scanTrigger = 2.35;
+            state.scanDuration = 3.80;
+            state.edgeCrop = 1.04;
+          } else {
+            state.loopStart = 0;
+            state.loopEnd = Number(Math.max(0.8, dur - 0.05).toFixed(2));
+            state.scanTrigger = Number((state.loopEnd * 0.16).toFixed(2));
+            state.scanDuration = Number(Math.max(1.2, state.loopEnd * 0.45).toFixed(2));
+            state.edgeCrop = 1.00;
+          }
+
+          state.hasVideo = true;
+          state.videoName = shortName;
+          state.mode = 'video';
+          state.tapLock.active = false;
+          document.getElementById('resetSubjectBtn').classList.add('is-hidden');
+          resetParticles();
+
+          syncTimingSlidersUI();
+          syncSourceButtonsUI();
+
+          try { sourceVideo.currentTime = state.loopStart; } catch (_) {}
+          state.playing = true;
+          document.getElementById('playPauseBtn').textContent = '⏸';
+          sourceVideo.play().catch(() => {
+            state.playing = false;
+            document.getElementById('playPauseBtn').textContent = '▶';
+          });
+
+          const tag = document.getElementById('videoLoadedTag');
+          tag.textContent = `🎬 ${shortName} (${sourceVideo.videoWidth}×${sourceVideo.videoHeight})`;
+          tag.classList.remove('is-hidden');
+
+          flashStatus(`已导入: ${shortName}`);
+        };
+
+        sourceVideo.onloadedmetadata = onLoaded;
+        sourceVideo.oncanplay = onLoaded;
+        sourceVideo.onerror = () => flashStatus('视频格式不支持，请选 MP4/MOV', true);
+      }
+
+      safeBind(document.getElementById('videoUpload'), 'change', '读取所选视频', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (f) {
+          handleVideoFile(f);
+          e.target.value = '';
+        }
+      });
+
+      // Drag-and-Drop directly onto Canvas Stage Wrapper (Zero full-screen fixed overlay!)
+      const canvasDropZone = document.getElementById('canvasDropZone');
+      ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(evName => {
+        window.addEventListener(evName, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+        });
+      });
+      canvasDropZone.addEventListener('dragover', () => canvasDropZone.classList.add('drag-hover-stage'));
+      canvasDropZone.addEventListener('dragleave', () => canvasDropZone.classList.remove('drag-hover-stage'));
+      safeBind(canvasDropZone, 'drop', '拖入本地视频', (e) => {
+        canvasDropZone.classList.remove('drag-hover-stage');
+        const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (f) handleVideoFile(f);
+      });
+
+      // Mobile 4-Tab Bottom Drawer Navigation
+      document.querySelectorAll('.mob-tab-btn').forEach(btn => {
+        safeBind(btn, 'click', () => `切换面板: ${btn.innerText.replace(/\s+/g, '')}`, () => {
+          const targetId = btn.dataset.tabtarget;
+          document.querySelectorAll('.tab-section').forEach(sec => {
+            sec.classList.toggle('active-tab', sec.id === targetId);
+          });
+          document.querySelectorAll('.mob-tab-btn').forEach(b => {
+            b.className = b.dataset.tabtarget === targetId
+              ? 'mob-tab-btn flex flex-col items-center justify-center gap-0.5 text-emerald-400 font-semibold bg-emerald-500/5 cursor-pointer'
+              : 'mob-tab-btn flex flex-col items-center justify-center gap-0.5 text-zinc-400 cursor-pointer';
+          });
+        });
+      });
+
+      // Built-in Demo & Uploaded Video Switchers
+      safeBind(document.getElementById('btnDemoCar'), 'click', '切换: 弯道白车 (16:9)', () => {
+        if (state.mode === 'video') sourceVideo.pause();
+        state.mode = 'demo';
+        state.demoScene = 'car';
+        state.tapLock.active = false;
+        document.getElementById('resetSubjectBtn').classList.add('is-hidden');
+        setStageDimensions(1280, 720);
+        state.simTime = state.loopStart;
+        state.playing = true;
+        document.getElementById('playPauseBtn').textContent = '⏸';
+        resetParticles();
+        syncSourceButtonsUI();
+      });
+
+      safeBind(document.getElementById('btnDemoDandelion'), 'click', '切换: 暗夜蒲公英 (9:16)', () => {
+        if (state.mode === 'video') sourceVideo.pause();
+        state.mode = 'demo';
+        state.demoScene = 'dandelion';
+        state.tapLock.active = false;
+        document.getElementById('resetSubjectBtn').classList.add('is-hidden');
+        setStageDimensions(720, 1280);
+        state.simTime = state.loopStart;
+        state.playing = true;
+        document.getElementById('playPauseBtn').textContent = '⏸';
+        resetParticles();
+        syncSourceButtonsUI();
+      });
+
+      safeBind(document.getElementById('btnDemoDancer'), 'click', '切换: 舞台舞者 (16:9)', () => {
+        if (state.mode === 'video') sourceVideo.pause();
+        state.mode = 'demo';
+        state.demoScene = 'dancer';
+        state.tapLock.active = false;
+        document.getElementById('resetSubjectBtn').classList.add('is-hidden');
+        setStageDimensions(1280, 720);
+        state.simTime = state.loopStart;
+        state.playing = true;
+        document.getElementById('playPauseBtn').textContent = '⏸';
+        resetParticles();
+        syncSourceButtonsUI();
+      });
+
+      safeBind(document.getElementById('btnUseUploaded'), 'click', '切回本地上传视频', () => {
+        if (!state.hasVideo) return;
+        state.mode = 'video';
+        setStageDimensions(sourceVideo.videoWidth || 1280, sourceVideo.videoHeight || 720);
+        resetParticles();
+        try { sourceVideo.currentTime = state.loopStart; } catch (_) {}
+        state.playing = true;
+        sourceVideo.play().catch(() => {});
+        document.getElementById('playPauseBtn').textContent = '⏸';
+        syncSourceButtonsUI();
+      });
+
+      // Tap / Click on Canvas -> Lock onto Subject + Cyan Ripple
+      safeBind(exportCanvas, 'pointerdown', '已点选锁定目标主体', (ev) => {
+        const rect = exportCanvas.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return;
+
+        const elemAsp = rect.width / rect.height;
+        const stageAsp = state.stageW / state.stageH;
+        let rw = rect.width, rh = rect.height, ox = 0, oy = 0;
+        if (elemAsp > stageAsp) {
+          rw = rect.height * stageAsp;
+          ox = (rect.width - rw) * 0.5;
+        } else {
+          rh = rect.width / stageAsp;
+          oy = (rect.height - rh) * 0.5;
+        }
+
+        const nx = (ev.clientX - rect.left - ox) / rw;
+        const ny = (ev.clientY - rect.top - oy) / rh;
+        if (nx < 0 || nx > 1 || ny < 0 || ny > 1) return;
+
+        const gx = Math.min(state.segW - 1, Math.max(0, (nx * state.segW) | 0));
+        const gy = Math.min(state.segH - 1, Math.max(0, (ny * state.segH) | 0));
+        const c3 = (gy * state.segW + gx) * 3;
+
+        state.tapLock.active = true;
+        state.tapLock.nx = nx;
+        state.tapLock.ny = ny;
+        state.tapLock.rx = nx;
+        state.tapLock.ry = ny;
+        state.tapLock.r = segRGB[c3] || 240;
+        state.tapLock.g = segRGB[c3 + 1] || 240;
+        state.tapLock.b = segRGB[c3 + 2] || 240;
+        state.tapLock.ripple = 0;
+
+        document.getElementById('resetSubjectBtn').classList.remove('is-hidden');
+      });
+
+      function clearSubjectLock() {
+        state.tapLock.active = false;
+        document.getElementById('resetSubjectBtn').classList.add('is-hidden');
+      }
+      safeBind(document.getElementById('resetSubjectBtn'), 'click', '恢复自动主体识别', clearSubjectLock);
+      safeBind(document.getElementById('panelResetLockBtn'), 'click', '恢复自动主体识别', clearSubjectLock);
+
+      function toggleMaskPreview() {
+        state.previewMask = !state.previewMask;
+        document.getElementById('toggleMaskBtn').className = state.previewMask
+          ? 'h-7 px-2.5 rounded-full bg-emerald-500/35 border border-emerald-400 text-[11px] text-emerald-200 font-semibold cursor-pointer flex items-center gap-1'
+          : 'h-7 px-2.5 rounded-full bg-black/80 hover:bg-zinc-900 border border-white/20 text-[11px] text-zinc-200 cursor-pointer flex items-center gap-1';
+      }
+      safeBind(document.getElementById('toggleMaskBtn'), 'click', () => state.previewMask ? '关闭主体遮罩预览' : '开启主体遮罩预览', toggleMaskPreview);
+      safeBind(document.getElementById('panelMaskBtn'), 'click', () => state.previewMask ? '关闭主体遮罩预览' : '开启主体遮罩预览', toggleMaskPreview);
+
+      // Play/Pause & Interactive Scrubber
+      safeBind(document.getElementById('playPauseBtn'), 'click', () => state.playing ? '已暂停画面' : '继续播放', (e) => {
+        state.playing = !state.playing;
+        e.currentTarget.textContent = state.playing ? '⏸' : '▶';
+        if (state.mode === 'video' && state.hasVideo) {
+          if (state.playing) sourceVideo.play().catch(() => {});
+          else sourceVideo.pause();
+        }
+      });
+
+      const scrubberBar = document.getElementById('scrubberBar');
+      let scrubbing = false;
+      function seekToX(clientX) {
+        const rect = scrubberBar.getBoundingClientRect();
+        const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const t = state.loopStart + pct * (state.loopEnd - state.loopStart);
+        state.simTime = t;
+        if (state.mode === 'video' && state.hasVideo) {
+          try { sourceVideo.currentTime = t; } catch (_) {}
+        }
+        if (t < state.scanTrigger) resetParticles();
+      }
+      safeBind(scrubberBar, 'pointerdown', '跳转时间轴进度', (e) => {
+        scrubbing = true;
+        scrubberBar.setPointerCapture(e.pointerId);
+        seekToX(e.clientX);
+      });
+      scrubberBar.addEventListener('pointermove', (e) => { if (scrubbing) seekToX(e.clientX); });
+      scrubberBar.addEventListener('pointerup', () => { scrubbing = false; });
+      scrubberBar.addEventListener('pointercancel', () => { scrubbing = false; });
+
+      // Timing & Auto-Trim Preset Controls
+      safeBind(document.getElementById('btnAutoTrimPreset'), 'click', '应用 1.45s-10.75s 过弯预设', () => {
+        state.loopStart = 1.45;
+        state.loopEnd = 10.75;
+        state.scanTrigger = 2.35;
+        state.scanDuration = 3.80;
+        state.edgeCrop = 1.04;
+        syncTimingSlidersUI();
+        state.simTime = state.loopStart;
+        if (state.mode === 'video' && state.hasVideo) {
+          try { sourceVideo.currentTime = state.loopStart; } catch (_) {}
+        }
+        resetParticles();
+      });
+
+      safeBind(document.getElementById('rngLoopStart'), 'input', '调整循环起点', (e) => {
+        state.loopStart = Math.min(state.loopEnd - 0.6, Number(e.target.value));
+        if (state.scanTrigger < state.loopStart) state.scanTrigger = state.loopStart;
+        syncTimingSlidersUI();
+      });
+      safeBind(document.getElementById('rngLoopEnd'), 'input', '调整循环终点', (e) => {
+        state.loopEnd = Math.max(state.loopStart + 0.6, Number(e.target.value));
+        syncTimingSlidersUI();
+      });
+      safeBind(document.getElementById('rngScanTrigger'), 'input', (e) => `起扫时机: ${Number(e.target.value).toFixed(2)}s`, (e) => {
+        state.scanTrigger = Math.max(state.loopStart, Math.min(state.loopEnd - 0.3, Number(e.target.value)));
+        syncTimingSlidersUI();
+      });
+      safeBind(document.getElementById('rngScanDuration'), 'input', (e) => `扫描耗时: ${Number(e.target.value).toFixed(1)}s`, (e) => {
+        state.scanDuration = Number(e.target.value);
+        syncTimingSlidersUI();
+      });
+      safeBind(document.getElementById('rngEdgeCrop'), 'input', (e) => `边缘裁切: ${e.target.value}%`, (e) => {
+        state.edgeCrop = Number(e.target.value) / 100;
+        syncTimingSlidersUI();
+      });
+
+      // 4-Way Scan Direction Switches
+      document.querySelectorAll('.dir-switch-btn').forEach(btn => {
+        safeBind(btn, 'click', () => `扫描方向: ${btn.textContent.trim()}`, () => {
+          state.scanDir = btn.dataset.dir;
+          document.querySelectorAll('.dir-switch-btn').forEach(b => {
+            b.className = b.dataset.dir === state.scanDir
+              ? 'dir-switch-btn h-9 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold cursor-pointer'
+              : 'dir-switch-btn h-9 rounded-xl bg-zinc-800/85 border border-white/10 text-zinc-300 hover:bg-zinc-800 cursor-pointer';
+          });
+          resetParticles();
+        });
+      });
+
+      // 0px - 80px Blur Slider & Presets
+      function applyBlurPx(px) {
+        state.blurRadius = Number(px);
+        document.getElementById('rngBlurRadius').value = state.blurRadius;
+        document.getElementById('valBlurRadius').textContent = `${state.blurRadius}px`;
+        document.querySelectorAll('.blur-preset-btn').forEach(b => {
+          b.className = Number(b.dataset.blur) === state.blurRadius
+            ? 'blur-preset-btn py-1 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold cursor-pointer'
+            : 'blur-preset-btn py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-zinc-300 cursor-pointer';
+        });
+      }
+      safeBind(document.getElementById('rngBlurRadius'), 'input', (e) => `扫后消融模糊: ${e.target.value}px`, (e) => applyBlurPx(e.target.value));
+      document.querySelectorAll('.blur-preset-btn').forEach(btn => {
+        safeBind(btn, 'click', () => `模糊预设: ${btn.dataset.blur}px`, () => applyBlurPx(btn.dataset.blur));
+      });
+
+      safeBind(document.getElementById('rngGridAlpha'), 'input', (e) => `数字网格: ${e.target.value}%`, (e) => {
+        state.gridAlpha = Number(e.target.value) / 100;
+        document.getElementById('valGridAlpha').textContent = `${e.target.value}%`;
+      });
+
+      // Color Swatches & Sync Controls
+      function applyScanHex(hex) {
+        state.scanColor = hex;
+        document.getElementById('inpScanColor').value = hex;
+        document.getElementById('valScanHex').textContent = hex.toUpperCase();
+        const dot = document.getElementById('themeColorDot');
+        dot.style.backgroundColor = hex;
+        dot.style.boxShadow = `0 0 10px ${hex}`;
+        document.querySelectorAll('.swatch-btn').forEach(sw => {
+          sw.className = sw.dataset.swatch.toLowerCase() === hex.toLowerCase()
+            ? 'swatch-btn w-8 h-8 rounded-full border-2 border-white scale-105 shadow cursor-pointer'
+            : 'swatch-btn w-8 h-8 rounded-full border border-white/25 cursor-pointer';
+        });
+      }
+      document.querySelectorAll('.swatch-btn').forEach(sw => {
+        safeBind(sw, 'click', () => `切换扫描色: ${sw.title}`, () => applyScanHex(sw.dataset.swatch));
+      });
+      safeBind(document.getElementById('inpScanColor'), 'input', '自定义扫描线颜色', (e) => applyScanHex(e.target.value));
+
+      safeBind(document.getElementById('chkSyncColor'), 'change', (e) => e.target.checked ? '粒子颜色跟随扫描线' : '开启独立微粒配色', (e) => {
+        state.syncColor = e.target.checked;
+        document.getElementById('separateParticleColorRow').classList.toggle('is-hidden', e.target.checked);
+      });
+      safeBind(document.getElementById('inpParticleColor'), 'input', '调整独立微粒颜色', (e) => {
+        state.particleColor = e.target.value;
+      });
+      safeBind(document.getElementById('rngSubjectTint'), 'input', (e) => `原片色彩融合: ${e.target.value}%`, (e) => {
+        state.subjectTint = Number(e.target.value) / 100;
+        document.getElementById('valSubjectTint').textContent = `${e.target.value}%`;
+      });
+
+      // 1,000,000 Particle Count & Ink-in-Water Curl Sliders
+      function applyParticleTotal(n) {
+        state.particleCount = Number(n);
+        document.getElementById('rngParticleCount').value = state.particleCount;
+        document.getElementById('valParticleCount').textContent = state.particleCount.toLocaleString();
+        document.querySelectorAll('.pcount-preset-btn').forEach(b => {
+          b.className = Number(b.dataset.pcount) === state.particleCount
+            ? 'pcount-preset-btn py-1 rounded-lg bg-sky-500/25 border border-sky-400 text-sky-200 font-bold cursor-pointer'
+            : 'pcount-preset-btn py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-zinc-300 cursor-pointer';
+        });
+      }
+      safeBind(document.getElementById('rngParticleCount'), 'input', (e) => `粒子上限: ${Math.round(e.target.value / 10000)}万`, (e) => applyParticleTotal(e.target.value));
+      document.querySelectorAll('.pcount-preset-btn').forEach(btn => {
+        safeBind(btn, 'click', () => `切换粒子档位: ${Math.round(btn.dataset.pcount / 10000)}万`, () => applyParticleTotal(btn.dataset.pcount));
+      });
+
+      // 0.40px - 4.50px Particle Size Slider & 4 Quick Presets
+      function applyParticleSize(px) {
+        state.particleSize = Number(px);
+        document.getElementById('rngParticleSize').value = state.particleSize;
+        document.getElementById('valParticleSize').textContent = `${state.particleSize.toFixed(2).replace(/\.?0+$/, '')}px`;
+        document.querySelectorAll('.psize-preset-btn').forEach(b => {
+          const isMatch = Math.abs(Number(b.dataset.psize) - state.particleSize) < 0.02;
+          b.className = isMatch
+            ? 'psize-preset-btn py-1 px-1.5 rounded-lg bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-bold cursor-pointer'
+            : 'psize-preset-btn py-1 px-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-white/10 text-zinc-300 cursor-pointer';
+        });
+      }
+      safeBind(document.getElementById('rngParticleSize'), 'input', (e) => `微粒大小: ${Number(e.target.value).toFixed(2)}px`, (e) => applyParticleSize(e.target.value));
+      document.querySelectorAll('.psize-preset-btn').forEach(btn => {
+        safeBind(btn, 'click', () => `微粒大小: ${btn.dataset.psize}px`, () => applyParticleSize(btn.dataset.psize));
+      });
+
+      safeBind(document.getElementById('rngCurlVortex'), 'input', (e) => `墨水混沌涡流: ${Number(e.target.value).toFixed(2)}`, (e) => {
+        state.curlVortex = Number(e.target.value);
+        document.getElementById('valCurlVortex').textContent = state.curlVortex.toFixed(2);
+      });
+      safeBind(document.getElementById('rngSpreadRange'), 'input', (e) => `弥漫范围: ${Number(e.target.value).toFixed(2)}x`, (e) => {
+        state.spreadRange = Number(e.target.value);
+        document.getElementById('valSpreadRange').textContent = `${state.spreadRange.toFixed(2)}x`;
+      });
+      safeBind(document.getElementById('rngWaveSpeed'), 'input', (e) => `波前初速: ${Number(e.target.value).toFixed(2)}x`, (e) => {
+        state.waveSpeed = Number(e.target.value);
+        document.getElementById('valWaveSpeed').textContent = `${state.waveSpeed.toFixed(2)}x`;
+      });
+      safeBind(document.getElementById('rngBrownian'), 'input', (e) => `布朗微颤: ${Number(e.target.value).toFixed(2)}x`, (e) => {
+        state.brownian = Number(e.target.value);
+        document.getElementById('valBrownian').textContent = `${state.brownian.toFixed(2)}x`;
+      });
+
+      safeBind(document.getElementById('rngSegSens'), 'input', (e) => `识别灵敏度: ${Number(e.target.value).toFixed(2)}`, (e) => {
+        state.segSensitivity = Number(e.target.value);
+        document.getElementById('valSegSens').textContent = state.segSensitivity.toFixed(2);
+      });
+      safeBind(document.getElementById('rngHudCount'), 'input', (e) => `追踪框数: ${e.target.value}组`, (e) => {
+        state.hudCount = Number(e.target.value);
+        document.getElementById('valHudCount').textContent = `${state.hudCount} 组`;
+      });
+
+      // Video Export (`MediaRecorder` preferring MP4 on Safari/Mobile + Inline Web Share Button)
+      let mediaRecorder = null;
+      let recChunks = [];
+      let lastRecordedFile = null;
+
+      function pickRecorderFormat() {
+        const types = [
+          { mime: 'video/mp4;codecs=avc1.42E01E', ext: 'mp4' },
+          { mime: 'video/mp4', ext: 'mp4' },
+          { mime: 'video/webm;codecs=vp9', ext: 'webm' },
+          { mime: 'video/webm', ext: 'webm' }
+        ];
+        if (typeof MediaRecorder !== 'undefined') {
+          for (const t of types) {
+            if (MediaRecorder.isTypeSupported(t.mime)) return t;
+          }
+        }
+        return { mime: '', ext: 'webm' };
+      }
+
+      safeBind(document.getElementById('recordBtn'), 'click', '触发录制导出', () => {
+        const dot = document.getElementById('recordDot');
+        const label = document.getElementById('recordLabel');
+
+        if (mediaRecorder && mediaRecorder.state === 'recording') {
+          mediaRecorder.stop();
+          return;
+        }
+
+        const stream = exportCanvas.captureStream(60);
+        const fmt = pickRecorderFormat();
+        recChunks = [];
+        mediaRecorder = fmt.mime
+          ? new MediaRecorder(stream, { mimeType: fmt.mime, videoBitsPerSecond: 14000000 })
+          : new MediaRecorder(stream);
+
+        mediaRecorder.ondataavailable = (ev) => {
+          if (ev.data && ev.data.size > 0) recChunks.push(ev.data);
+        };
+
+        mediaRecorder.onstop = () => {
+          const cleanMime = fmt.mime ? fmt.mime.split(';')[0] : 'video/webm';
+          const blob = new Blob(recChunks, { type: cleanMime });
+          const fileName = `optic_trace_v7_3_${Date.now()}.${fmt.ext}`;
+          lastRecordedFile = new File([blob], fileName, { type: cleanMime });
+
+          // Trigger immediate browser download
+          const dlUrl = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = dlUrl;
+          a.download = fileName;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(dlUrl), 8000);
+
+          // Reveal non-blocking inline "📲 存入相册" pill if mobile Web Share supports file sharing
+          if (navigator.canShare && navigator.canShare({ files: [lastRecordedFile] })) {
+            document.getElementById('shareGalleryBtn').classList.remove('is-hidden');
+          }
+
+          label.textContent = '⏺ 录制导出';
+          dot.className = 'w-2 h-2 rounded-full bg-rose-400';
+          flashStatus(`已导出: ${fileName}`);
+        };
+
+        mediaRecorder.start(200);
+        label.textContent = '⏹ 停止保存';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-ping';
+        flashStatus('正在60fps录制，再点停止保存');
+      });
+
+      safeBind(document.getElementById('shareGalleryBtn'), 'click', '唤起系统相册分享', async () => {
+        if (!lastRecordedFile || !navigator.share) return;
+        try {
+          await navigator.share({
+            files: [lastRecordedFile],
+            title: 'OPTIC // TRACE v7.3'
+          });
+          flashStatus('已唤起存储菜单');
+        } catch (_) {}
+      });
+
+      // Boot Studio on Window Load
+      window.addEventListener('load', () => {
+        setStageDimensions(1280, 720);
+        initParticleSubsystem();
+        syncTimingSlidersUI();
+        requestAnimationFrame(masterLoop);
+      });
+    })();
+  </script>
+</body>
+</html>
