@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>长颈鹿开敞篷车</title>
+<style>
+  :root{
+    --s:1;
+    --cream:#fbf3e2; --ink:#2b2118; --red:#e4472f; --sun:#ffc93c;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--cream);color:var(--ink);
+    font-family:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC",Georgia,serif;
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:28px 16px 72px}
+  header{text-align:center;margin-bottom:14px}
+  h1{font-size:clamp(28px,5vw,52px);margin:0;letter-spacing:.08em}
+  h1 span{color:var(--red)}
+  .sub{font-family:"Courier New",monospace;font-size:13px;letter-spacing:.2em;opacity:.65;margin-top:6px;text-transform:uppercase}
+  .stage{width:100%;max-width:1100px;border:3px solid var(--ink);border-radius:18px;overflow:hidden;
+    box-shadow:8px 8px 0 var(--ink);background:#bfe6f5}
+  svg{display:block;width:100%;height:auto}
+  .controls{margin-top:22px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  button{font:inherit;font-size:16px;padding:10px 18px;border:2.5px solid var(--ink);border-radius:999px;
+    background:#fff;cursor:pointer;box-shadow:3px 3px 0 var(--ink);transition:transform .1s, box-shadow .1s}
+  button:hover{transform:translate(-1px,-1px);box-shadow:4px 4px 0 var(--ink)}
+  button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
+  button.on{background:var(--sun)}
+  button.horn{background:var(--red);color:#fff}
+
+  /* ---------- animation ---------- */
+  .loop{animation:scroll linear infinite}
+  .clouds{animation-duration:calc(70s * var(--s))}
+  .far{animation-duration:calc(45s * var(--s))}
+  .near{animation-duration:calc(22s * var(--s))}
+  .trees{animation-duration:calc(9s * var(--s))}
+  .dashes{animation:dash calc(.45s * var(--s)) linear infinite}
+  @keyframes scroll{to{transform:translateX(-1200px)}}
+  @keyframes dash{to{transform:translateX(-120px)}}
+
+  .sunrays{transform-box:fill-box;transform-origin:center;animation:spin 30s linear infinite}
+  .wheel{transform-box:fill-box;transform-origin:center;animation:spin calc(.5s * var(--s)) linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  .car{animation:bounce calc(.36s * var(--s)) ease-in-out infinite alternate}
+  @keyframes bounce{to{transform:translateY(-4px)}}
+
+  .neck{transform-box:view-box;transform-origin:590px 458px;animation:sway 2.6s ease-in-out infinite alternate}
+  @keyframes sway{from{transform:rotate(-4deg)}to{transform:rotate(3deg)}}
+  .head{transform-box:view-box;transform-origin:640px 212px;animation:bob 1.3s ease-in-out infinite alternate}
+  @keyframes bob{from{transform:rotate(-7deg)}to{transform:rotate(5deg)}}
+  .ear{transform-box:fill-box;transform-origin:right center;animation:flap .5s ease-in-out infinite alternate}
+  @keyframes flap{to{transform:rotate(-22deg)}}
+
+  .puff{transform-box:fill-box;transform-origin:center;animation:puff calc(1.2s * var(--s)) ease-out infinite;opacity:0}
+  .puff:nth-child(2){animation-delay:calc(.4s * var(--s))}
+  .puff:nth-child(3){animation-delay:calc(.8s * var(--s))}
+  @keyframes puff{0%{opacity:.85;transform:translate(0,0) scale(.4)}100%{opacity:0;transform:translate(-120px,-30px) scale(1.6)}}
+
+  .speed line{animation:zip calc(.6s * var(--s)) linear infinite}
+  .speed line:nth-child(2){animation-delay:-.2s}
+  .speed line:nth-child(3){animation-delay:-.4s}
+  @keyframes zip{0%{transform:translateX(40px);opacity:0}30%{opacity:1}100%{transform:translateX(-140px);opacity:0}}
+
+  .honk{opacity:0;transform-box:fill-box;transform-origin:left bottom}
+  .honk.show{animation:honk .9s ease-out}
+  @keyframes honk{0%{opacity:0;transform:scale(.3)}20%{opacity:1;transform:scale(1.1)}80%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1)}}
+
+  .paused *{animation-play-state:paused !important}
+
+  @media print{
+    body{padding:10px}
+    .controls{display:none}
+    .stage{box-shadow:none}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>长颈鹿<span>开敞篷车</span></h1>
+  <div class="sub">Sunday drive · pure SVG + CSS</div>
+</header>
+
+<div class="stage" id="stage">
+<svg viewBox="0 0 1200 700" xmlns="http://www.w3.org/2000/svg" aria-label="一只戴墨镜围巾的长颈鹿开着红色敞篷车">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#8fd3f0"/><stop offset="1" stop-color="#e9f7f5"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f25a3f"/><stop offset="1" stop-color="#c8361f"/>
+    </linearGradient>
+    <clipPath id="neckClip">
+      <path d="M568 462 L612 462 L655 214 L624 204 Z"/>
+    </clipPath>
+
+    <g id="cloud">
+      <ellipse cx="0" cy="0" rx="60" ry="26" fill="#fff"/>
+      <ellipse cx="-34" cy="6" rx="38" ry="20" fill="#fff"/>
+      <ellipse cx="30" cy="-14" rx="36" ry="26" fill="#fff"/>
+    </g>
+    <g id="cloudset">
+      <use href="#cloud" x="150" y="110"/>
+      <use href="#cloud" x="520" y="70" transform="scale(1)"/>
+      <use href="#cloud" x="880" y="150"/>
+    </g>
+    <path id="farHill" fill="#b5dc95" d="M0 430 C100 360 220 360 320 410 C420 450 520 340 650 350 C780 360 850 430 960 410 C1060 392 1120 405 1200 430 L1200 600 L0 600 Z"/>
+    <path id="nearHill" fill="#86c46d" d="M0 485 C150 435 280 445 400 470 C560 505 700 425 850 452 C1000 480 1100 470 1200 485 L1200 600 L0 600 Z"/>
+
+    <g id="tree">
+      <rect x="-6" y="-20" width="12" height="40" fill="#7a4a24"/>
+      <circle cx="0" cy="-48" r="34" fill="#3f9a4c"/>
+      <circle cx="-16" cy="-36" r="20" fill="#4bae59"/>
+      <circle cx="14" cy="-62" r="16" fill="#58bd66"/>
+    </g>
+    <g id="treeset">
+      <use href="#tree" x="80" y="530"/>
+      <use href="#tree" x="330" y="535" transform="translate(0,0)"/>
+      <use href="#tree" x="610" y="528"/>
+      <use href="#tree" x="900" y="534"/>
+      <g transform="translate(1080 540)">
+        <rect x="-3" y="-30" width="6" height="30" fill="#7a4a24"/>
+        <circle cx="0" cy="-36" r="10" fill="#ff7aa2"/>
+        <circle cx="0" cy="-36" r="4" fill="#ffd34d"/>
+      </g>
+      <g transform="translate(470 545)">
+        <circle r="6" fill="#ffd34d"/><circle cx="16" r="6" fill="#ff7aa2"/><circle cx="8" cy="-8" r="6" fill="#fff"/>
+      </g>
+    </g>
+    <g id="dashset">
+      <rect x="0" y="628" width="60" height="10" rx="4" fill="#f7e9b7"/>
+      <rect x="120" y="628" width="60" height="10" rx="4" fill="#f7e9b7"/>
+      <rect x="240" y="628" width="60" height="10" rx="4" fill="#f7e9b7"/>
+      <rect x="360" y="628" width="60" height="10" rx="4" fill="#f7e9b7"/>
+      <rect x="480" y="628" width="60" height="10" rx="4" fill="#f7e9b7"/>
+      <rect x="600" y="628" width="60" height="10" rx="4" fill="#f7e9b7"/>
+      <rect x="720" y="628" width="60" height="10" rx="4" fill="#f7e9b7"/>
+      <rect x="840" y="628" width="60" height="10" rx="4" fill="#f7e9b7"/>
+      <rect x="960" y="628" width="60" height="10" rx="4" fill="#f7e9b7"/>
+      <rect x="1080" y="628" width="60" height="10" rx="4" fill="#f7e9b7"/>
+      <rect x="1200" y="628" width="60" height="10" rx="4" fill="#f7e9b7"/>
+      <rect x="1320" y="628" width="60" height="10" rx="4" fill="#f7e9b7"/>
+    </g>
+
+    <g id="wheelShape">
+      <circle r="42" fill="#222"/>
+      <circle r="27" fill="#d9d9d9"/>
+      <circle r="27" fill="none" stroke="#9a9a9a" stroke-width="3"/>
+      <g stroke="#8a8a8a" stroke-width="4" stroke-linecap="round">
+        <line x1="0" y1="-24" x2="0" y2="24"/>
+        <line x1="-24" y1="0" x2="24" y2="0"/>
+        <line x1="-17" y1="-17" x2="17" y2="17"/>
+        <line x1="-17" y1="17" x2="17" y2="-17"/>
+      </g>
+      <circle r="8" fill="#e4472f"/>
+      <circle cx="0" cy="-35" r="3" fill="#555"/>
+    </g>
+  </defs>
+
+  <!-- sky -->
+  <rect width="1200" height="700" fill="url(#sky)"/>
+  <g>
+    <g class="sunrays" stroke="#ffd96a" stroke-width="8" stroke-linecap="round">
+      <line x1="1040" y1="30" x2="1040" y2="50"/><line x1="1040" y1="170" x2="1040" y2="190"/>
+      <line x1="960" y1="110" x2="980" y2="110"/><line x1="1100" y1="110" x2="1120" y2="110"/>
+      <line x1="983" y1="53" x2="997" y2="67"/><line x1="1083" y1="153" x2="1097" y2="167"/>
+      <line x1="983" y1="167" x2="997" y2="153"/><line x1="1083" y1="67" x2="1097" y2="53"/>
+    </g>
+    <circle cx="1040" cy="110" r="48" fill="#ffc93c"/>
+  </g>
+
+  <g class="loop clouds"><use href="#cloudset"/><use href="#cloudset" x="1200"/></g>
+  <g class="loop far"><use href="#farHill"/><use href="#farHill" x="1200"/></g>
+  <g class="loop near"><use href="#nearHill"/><use href="#nearHill" x="1200"/></g>
+  <rect y="520" width="1200" height="45" fill="#78b85e"/>
+  <g class="loop trees"><use href="#treeset"/><use href="#treeset" x="1200"/></g>
+
+  <!-- road -->
+  <rect y="560" width="1200" height="140" fill="#565b67"/>
+  <rect y="560" width="1200" height="8" fill="#e8e0cc"/>
+  <rect y="690" width="1200" height="10" fill="#3f434d"/>
+  <g class="dashes"><use href="#dashset"/></g>
+
+  <!-- shadow -->
+  <ellipse cx="600" cy="602" rx="270" ry="14" fill="#000" opacity=".22"/>
+
+  <!-- speed lines & exhaust -->
+  <g class="speed" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8">
+    <line x1="300" y1="480" x2="350" y2="480"/>
+    <line x1="280" y1="510" x2="345" y2="510"/>
+    <line x1="310" y1="455" x2="345" y2="455"/>
+  </g>
+  <g fill="#ffffff">
+    <circle class="puff" cx="355" cy="528" r="14"/>
+    <circle class="puff" cx="355" cy="528" r="14"/>
+    <circle class="puff" cx="355" cy="528" r="14"/>
+  </g>
+
+  <!-- ===== CAR + GIRAFFE ===== -->
+  <g class="car">
+    <!-- seat back -->
+    <rect x="515" y="408" width="44" height="70" rx="14" fill="#7b3b22"/>
+    <rect x="522" y="415" width="30" height="56" rx="10" fill="#9b4f2e"/>
+
+    <!-- giraffe torso -->
+    <ellipse cx="590" cy="458" rx="48" ry="28" fill="#f2b43c"/>
+    <ellipse cx="575" cy="452" rx="12" ry="8" fill="#a8622a"/>
+
+    <!-- neck + head (sways) -->
+    <g class="neck">
+      <!-- mane -->
+      <path d="M566 450 L622 206" stroke="#8a4b1c" stroke-width="10" stroke-linecap="round" stroke-dasharray="2 9"/>
+      <path d="M568 462 L612 462 L655 214 L624 204 Z" fill="#f2b43c"/>
+      <g clip-path="url(#neckClip)" fill="#a8622a">
+        <path d="M575 440 q10 -12 22 -4 q4 12 -8 18 q-14 0 -14 -14z"/>
+        <path d="M598 410 q12 -10 20 0 q0 14 -12 16 q-10 -4 -8 -16z"/>
+        <path d="M580 395 q8 -12 16 -4 q2 12 -8 14 q-10 -2 -8 -10z"/>
+        <path d="M604 365 q12 -8 18 2 q-2 12 -12 12 q-8 -4 -6 -14z"/>
+        <path d="M590 340 q8 -10 16 -2 q0 10 -8 12 q-10 -2 -8 -10z"/>
+        <path d="M614 325 q10 -6 14 4 q-2 10 -10 10 q-6 -4 -4 -14z"/>
+        <path d="M608 270 q10 -8 16 0 q0 10 -8 12 q-10 -2 -8 -12z"/>
+        <path d="M630 250 q8 -6 12 2 q-2 8 -8 8 q-6 -2 -4 -10z"/>
+        <path d="M620 230 q6 -6 12 0 q0 8 -6 9 q-6 -2 -6 -9z"/>
+      </g>
+
+      <!-- scarf -->
+      <path fill="#2f7fd1">
+        <animate attributeName="d" dur="0.6s" repeatCount="indefinite"
+          values="M604 296 C560 280 520 320 470 296 C450 288 430 300 410 292 L414 314 C440 324 470 312 490 320 C540 340 570 314 606 316 Z;
+                  M604 296 C560 300 520 276 470 290 C450 296 430 278 410 286 L414 308 C440 300 470 318 490 312 C540 300 570 330 606 316 Z;
+                  M604 296 C560 280 520 320 470 296 C450 288 430 300 410 292 L414 314 C440 324 470 312 490 320 C540 340 570 314 606 316 Z"/>
+      </path>
+      <rect x="598" y="292" width="46" height="24" rx="8" fill="#3a92e8"/>
+      <g stroke="#fff" stroke-width="3" opacity=".8">
+        <line x1="610" y1="294" x2="610" y2="314"/><line x1="624" y1="294" x2="624" y2="314"/>
+      </g>
+
+      <!-- head -->
+      <g class="head">
+        <!-- ossicones -->
+        <g stroke="#c98a2e" stroke-width="7" stroke-linecap="round">
+          <line x1="648" y1="176" x2="640" y2="144"/>
+          <line x1="666" y1="174" x2="668" y2="142"/>
+        </g>
+        <circle cx="640" cy="142" r="7" fill="#7a4a24"/>
+        <circle cx="668" cy="140" r="7" fill="#7a4a24"/>
+        <!-- ear -->
+        <ellipse class="ear" cx="626" cy="184" rx="18" ry="8" fill="#e9a52f" transform="rotate(-20 626 184)"/>
+        <!-- skull -->
+        <ellipse cx="660" cy="196" rx="38" ry="25" fill="#f2b43c"/>
+        <ellipse cx="642" cy="186" rx="8" ry="6" fill="#a8622a"/>
+        <!-- muzzle -->
+        <ellipse cx="698" cy="206" rx="27" ry="19" fill="#f7d48a"/>
+        <ellipse cx="712" cy="200" rx="3.5" ry="2.5" fill="#6b3a1a"/>
+        <path d="M688 216 q12 9 24 0" stroke="#6b3a1a" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <!-- sunglasses -->
+        <path d="M640 186 L700 182" stroke="#1d1d1d" stroke-width="3"/>
+        <rect x="654" y="180" width="24" height="15" rx="6" fill="#1d1d1d"/>
+        <rect x="681" y="179" width="18" height="14" rx="6" fill="#1d1d1d"/>
+        <path d="M678 186 h3" stroke="#1d1d1d" stroke-width="3"/>
+        <path d="M658 184 l8 0" stroke="#fff" stroke-width="2.5" stroke-linecap="round" opacity=".8"/>
+        <!-- tuft -->
+        <path d="M630 172 q4 -10 12 -4 q4 -10 10 -2" stroke="#8a4b1c" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <!-- honk bubble -->
+        <g class="honk" id="honk">
+          <path d="M735 150 h120 a14 14 0 0 1 14 14 v36 a14 14 0 0 1 -14 14 h-96 l-22 16 l4 -16 a14 14 0 0 1 -6 -14 v-36 a14 14 0 0 1 0 0z" fill="#fff" stroke="#2b2118" stroke-width="3"/>
+          <text x="795" y="194" text-anchor="middle" font-size="28" font-weight="700" fill="#e4472f" font-family="inherit">嘀嘀！</text>
+        </g>
+      </g>
+    </g>
+
+    <!-- forelegs to wheel -->
+    <g stroke-linecap="round">
+      <path d="M605 455 Q640 450 660 430" stroke="#f2b43c" stroke-width="14" fill="none"/>
+      <path d="M612 468 Q645 462 664 445" stroke="#e9a52f" stroke-width="13" fill="none"/>
+    </g>
+    <circle cx="662" cy="428" r="7" fill="#4a2c17"/>
+    <circle cx="666" cy="444" r="7" fill="#4a2c17"/>
+
+    <!-- steering wheel -->
+    <line x1="672" y1="440" x2="690" y2="466" stroke="#333" stroke-width="5"/>
+    <ellipse cx="668" cy="436" rx="7" ry="22" fill="none" stroke="#2a2a2a" stroke-width="5" transform="rotate(-18 668 436)"/>
+
+    <!-- windshield -->
+    <path d="M690 468 L668 404 L678 401 L704 468 Z" fill="#cdefff" opacity=".75"/>
+    <path d="M690 468 L668 404" stroke="#e8e8e8" stroke-width="4" stroke-linecap="round"/>
+
+    <!-- body -->
+    <path d="M365 520 L370 480 Q375 462 400 460 L690 466 L760 470 Q822 476 836 500 L840 525 Q840 542 822 542 L378 542 Q362 542 365 520 Z" fill="url(#body)"/>
+    <!-- interior lip -->
+    <path d="M400 460 L690 466" stroke="#3a1b12" stroke-width="7" stroke-linecap="round"/>
+    <!-- highlight -->
+    <path d="M395 478 L800 486" stroke="#ff8f73" stroke-width="5" stroke-linecap="round" opacity=".8"/>
+    <!-- door -->
+    <path d="M520 470 L520 535 M690 470 L690 535" stroke="#a62a17" stroke-width="2.5"/>
+    <rect x="640" y="492" width="26" height="6" rx="3" fill="#f3d8cf"/>
+    <!-- wheel arches -->
+    <path d="M418 542 a52 52 0 0 1 104 0 Z" fill="#3a1b12"/>
+    <path d="M678 542 a52 52 0 0 1 104 0 Z" fill="#3a1b12"/>
+    <!-- lights & bumpers -->
+    <path d="M826 494 q14 2 12 18 l-10 0 z" fill="#ffe27a"/>
+    <rect x="360" y="486" width="10" height="18" rx="4" fill="#ffb3a6"/>
+    <rect x="356" y="528" width="24" height="9" rx="4" fill="#cfcfcf"/>
+    <rect x="818" y="528" width="28" height="9" rx="4" fill="#cfcfcf"/>
+    <!-- exhaust pipe -->
+    <rect x="350" y="524" width="14" height="7" rx="3" fill="#777"/>
+
+    <!-- wheels -->
+    <g transform="translate(470 555)"><g class="wheel"><use href="#wheelShape"/></g></g>
+    <g transform="translate(730 555)"><g class="wheel"><use href="#wheelShape"/></g></g>
+  </g>
+</svg>
+</div>
+
+<div class="controls">
+  <button data-s="1.8">🐢 慢慢兜风</button>
+  <button data-s="1" class="on">🚗 正常</button>
+  <button data-s="0.45">💨 飙车</button>
+  <button id="pause">⏸ 暂停</button>
+  <button class="horn" id="hornBtn">📯 按喇叭</button>
+</div>
+
+<script>
+  const root = document.documentElement, stage = document.getElementById('stage');
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+    root.style.setProperty('--s', b.dataset.s);
+    document.querySelectorAll('[data-s]').forEach(x => x.classList.toggle('on', x === b));
+  });
+  const pause = document.getElementById('pause');
+  pause.onclick = () => {
+    const p = stage.classList.toggle('paused');
+    pause.textContent = p ? '▶ 继续' : '⏸ 暂停';
+  };
+  let ctx;
+  const honk = document.getElementById('honk');
+  function beep(){
+    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+    const t = ctx.currentTime;
+    [0, 0.22].forEach(d => {
+      [392, 494].forEach(f => {
+        const o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = 'square'; o.frequency.value = f;
+        g.gain.setValueAtTime(0.0001, t + d);
+        g.gain.exponentialRampToValueAtTime(0.08, t + d + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + d + 0.18);
+        o.connect(g).connect(ctx.destination);
+        o.start(t + d); o.stop(t + d + 0.2);
+      });
+    });
+  }
+  function doHonk(){
+    beep();
+    honk.classList.remove('show'); void honk.getBoundingClientRect(); honk.classList.add('show');
+  }
+  document.getElementById('hornBtn').onclick = doHonk;
+  stage.onclick = doHonk;
+</script>
+</body>
+</html>
