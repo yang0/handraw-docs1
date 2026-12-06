@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claude 的前世今生</title>
+<style>
+  :root{
+    --paper:#F3EDE2; --card:#FFFCF6; --ink:#1F1B16; --muted:#7A6F63;
+    --clay:#D97757; --clay-deep:#B4532F; --sage:#6F8A6B; --line:#D8CDBC;
+    --serif:"Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",Georgia,serif;
+    --sans:"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--paper);color:var(--ink);font-family:var(--sans);overflow:hidden}
+  body{display:flex;flex-direction:column;padding-bottom:56px;
+    background-image:radial-gradient(rgba(31,27,22,.05) 1px,transparent 1px);background-size:22px 22px}
+  #stage{flex:1;min-height:0;width:100%;display:block}
+  .controls{height:56px;display:flex;align-items:center;gap:14px;padding:0 max(24px,6vw)}
+  .controls button{font-family:var(--sans);font-size:14px;border:1.5px solid var(--ink);background:var(--card);
+    color:var(--ink);border-radius:999px;padding:7px 16px;cursor:pointer;transition:all .2s}
+  .controls button:hover{background:var(--ink);color:var(--paper)}
+  .bar{flex:1;height:8px;border-radius:99px;background:var(--line);position:relative;cursor:pointer}
+  .bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--clay);border-radius:99px}
+  .chap{display:flex;gap:6px}
+  .chap span{width:10px;height:10px;border-radius:50%;background:var(--line);cursor:pointer;transition:background .3s}
+  .chap span.on{background:var(--clay)}
+  svg text{font-family:var(--sans)}
+  .serif{font-family:var(--serif)!important}
+  .num{font-family:Georgia,"Times New Roman",serif!important}
+  .sub{min-height:54px;display:flex;align-items:center;justify-content:center;padding:0 8vw;text-align:center;
+    font-size:clamp(16px,1.6vw,22px);line-height:1.5;color:var(--ink);font-family:var(--serif)}
+  .sub span{background:var(--card);border:1.5px solid var(--ink);border-radius:12px;padding:6px 18px;box-shadow:4px 4px 0 var(--line)}
+  .sub:empty{visibility:hidden}
+  .start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(243,237,226,.92);z-index:10}
+  .start-card{background:var(--card);border:1.5px solid var(--ink);border-radius:22px;padding:44px 56px;text-align:center;box-shadow:8px 8px 0 var(--line)}
+  .start-k{color:var(--clay);letter-spacing:6px;font-size:13px;font-family:Georgia,serif}
+  .start-t{font-family:var(--serif);font-size:44px;font-weight:700;margin:14px 0 8px}
+  .start-s{color:var(--muted);font-size:16px;margin-bottom:26px}
+  .start-card button{font-size:18px;font-family:var(--sans);background:var(--clay);color:#fff;border:none;border-radius:999px;padding:12px 34px;cursor:pointer}
+  .start-card button:hover{background:var(--clay-deep)}
+  .start-n{color:var(--muted);font-size:13px;margin-top:16px;max-width:360px}
+  @media print{ .controls,.start,.sub{display:none} body{padding:0} }
+</style>
+</head>
+<body>
+<svg id="stage" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Claude 的前世今生 动画"></svg>
+<div class="sub" id="sub"></div>
+<div class="start" id="start">
+  <div class="start-card">
+    <div class="start-k">CLAUDE · 2021 — 2026</div>
+    <div class="start-t">Claude 的前世今生</div>
+    <div class="start-s">带中文配音与字幕 · 约 3 分钟</div>
+    <button id="go">▶ 开始播放</button>
+    <div class="start-n" id="vinfo">正在检测中文语音…</div>
+  </div>
+</div>
+<div class="controls">
+  <button id="play">暂停</button>
+  <button id="replay">重播</button>
+  <button id="mute">配音：开</button>
+  <div class="bar" id="bar"><i id="fill"></i></div>
+  <div class="chap" id="chap"></div>
+</div>
+
+<script src="https://artifactcdn.diabrowser.engineering/ajax/libs/gsap/gsap.min.js"></script>
+<script>
+const NS='http://www.w3.org/2000/svg';
+const C={paper:'#F3EDE2',card:'#FFFCF6',ink:'#1F1B16',muted:'#7A6F63',clay:'#D97757',deep:'#B4532F',sage:'#6F8A6B',line:'#D8CDBC'};
+const svg=document.getElementById('stage');
+function el(tag,attrs={},parent=svg,text){
+  const e=document.createElementNS(NS,tag);
+  for(const k in attrs) e.setAttribute(k,attrs[k]);
+  if(text!==undefined) e.textContent=text;
+  parent.appendChild(e); return e;
+}
+function starburst(parent,cx,cy,r,w,color){
+  const g=el('g',{},parent); const rays=[];
+  const n=11;
+  for(let i=0;i<n;i++){
+    const a=(i/n)*Math.PI*2 - Math.PI/2;
+    const len=r*(i%2?0.78:1);
+    rays.push(el('line',{x1:cx,y1:cy,x2:cx+Math.cos(a)*len,y2:cy+Math.sin(a)*len,
+      stroke:color,'stroke-width':w,'stroke-linecap':'round'},g));
+  }
+  return {g,rays,cx,cy};
+}
+
+/* ---------- bottom timeline ---------- */
+const T0=new Date('2021-01-01'),T1=new Date('2027-01-01');
+const tx=d=>140+(new Date(d)-T0)/(T1-T0)*1320;
+const tl_g=el('g',{id:'axis',opacity:0});
+el('line',{x1:140,y1:830,x2:1460,y2:830,stroke:C.ink,'stroke-width':1.5},tl_g);
+for(let y=2021;y<=2026;y++){
+  const x=tx(y+'-01-01');
+  el('line',{x1:x,y1:822,x2:x,y2:838,stroke:C.ink,'stroke-width':1.5},tl_g);
+  el('text',{x:x+6,y:860,'font-size':16,fill:C.muted,class:'num'},tl_g,y);
+}
+const marker=el('g',{},tl_g);
+el('circle',{cx:0,cy:830,r:11,fill:C.clay},marker);
+el('circle',{cx:0,cy:830,r:20,fill:'none',stroke:C.clay,'stroke-width':1.5,opacity:.5},marker);
+gsap.set(marker,{x:140});
+
+/* ---------- scenes ---------- */
+const scenes=[];
+
+/* S0 title */
+(function(){
+  const g=el('g',{opacity:0,visibility:'hidden'}); scenes.push({g,date:'2021-01-01',type:'title'});
+  const sb=starburst(g,800,330,120,22,C.clay); g._sb=sb;
+  el('text',{x:800,y:560,'text-anchor':'middle','font-size':96,'font-weight':700,fill:C.ink,class:'serif in'},g,'Claude 的前世今生');
+  el('text',{x:800,y:625,'text-anchor':'middle','font-size':26,fill:C.muted,class:'in','letter-spacing':4},g,'从一篇安全论文，到一个模型家族 · 2021 — 2026');
+})();
+
+const chapters=[
+ {year:'2021',ch:'第一章 · 前世',note:'一家为安全而生的公司',date:'2022-06-01',cards:[
+  {d:'2021',t:'Anthropic 成立',s:'一群前 OpenAI 研究员出走，创办一家 AI 安全公司'},
+  {d:'2021.05',t:'首轮融资 1.24 亿美元',s:'目标：构建可靠、可解释、可控的 AI 系统'},
+  {d:'2022.12',t:'Constitutional AI 论文',s:'用一套“宪法”原则，让 AI 自我批评、自我修正'},
+  {d:'此后',t:'每一代 Claude 的底色',s:'这套训练方法塑造了之后所有的 Claude 模型'}]},
+ {year:'2023',ch:'第二章 · 诞生',note:'从一个聊天助手起步',date:'2023-07-01',cards:[
+  {d:'2023.03.14',t:'Claude 1 与 Claude Instant',s:'随 Anthropic API 一同发布，第一次公开亮相'},
+  {d:'2023.05',t:'上下文 9K → 100K',s:'首个达到 10 万 token 上下文的前沿模型'},
+  {d:'2023.07.11',t:'Claude 2',s:'代码、数学、推理全面提升，网页版开放公测'},
+  {d:'2023.11.21',t:'Claude 2.1',s:'200K 上下文，幻觉更少，开始支持系统提示词'}]},
+ {year:'2024',ch:'第三章 · 成名',note:'大中小三档，就此定型',date:'2024-07-01',cards:[
+  {d:'2024.03.04',t:'Claude 3 家族',s:'Haiku / Sonnet / Opus 三档确立，全系能看图'},
+  {d:'2024.06.21',t:'Claude 3.5 Sonnet',s:'推理、代码、视觉全面增强，同时推出 Artifacts'},
+  {d:'2024.10.22',t:'Computer Use 公测',s:'模型第一次能看屏幕、移动鼠标、敲键盘'},
+  {d:'2024.11',t:'MCP 协议发布',s:'连接 AI 与外部工具、数据的开放标准'}]},
+ {year:'2025',ch:'第四章 · 进化',note:'会深度思考，也会自己写代码',date:'2025-07-01',cards:[
+  {d:'2025.02.24',t:'Claude 3.7 Sonnet',s:'首个混合推理模型：可以秒答，也可以深度思考'},
+  {d:'2025.02.24',t:'Claude Code 预览版',s:'在终端里自主完成编程任务的智能体'},
+  {d:'2025.05.22',t:'Claude 4：Opus 4 与 Sonnet 4',s:'面向编程、复杂推理与 AI 智能体工作流'},
+  {d:'2025.09 — 11',t:'Sonnet 4.5 · Haiku 4.5 · Opus 4.5',s:'三档全部升级到 4.5 代'}]},
+ {year:'2026',ch:'第五章 · 越级',note:'上半年：Opus 之上，多了一档',date:'2026-04-01',cards:[
+  {d:'2026.02 — 05',t:'Opus 4.6 · 4.7 · 4.8',s:'百万 token 上下文，长时间协作更可靠'},
+  {d:'2026.06.09',t:'Claude Fable 5 与 Mythos 5',s:'全新的 Mythos 级，能力位于 Opus 之上'},
+  {d:'2026.06.12',t:'一次意外暂停',s:'因美国出口管制指令，两款新模型被迫下线',color:C.ink},
+  {d:'2026.06.30 — 07.24',t:'重新上线 · Sonnet 5 · Opus 5',s:'Fable 5 重返全球，Opus 5 以半价逼近 Fable 5'}]},
+ {year:'2026',ch:'第六章 · 今生',note:'下半年：5.5 家族到齐',date:'2026-10-01',cards:[
+  {d:'2026.09.01',t:'Fable 5.1 与 Mythos 5.1',s:'Mythos 级第二代，规格和价格保持不变'},
+  {d:'2026.09.22',t:'Claude Opus 5.5',s:'多数工作达到 Fable 5.1 水平，成本比 Opus 5 低约 40%'},
+  {d:'2026.09.28 — 10.07',t:'Sonnet 5.5 · Haiku 5.5',s:'5.5 家族到齐，全系支持 100 万 token 上下文'},
+  {d:'2026.11.09',t:'Claude Fable 5.2',s:'输出最多快 30%，价格更低，目前的旗舰'}]},
+];
+
+chapters.forEach((c,ci)=>{
+  const g=el('g',{opacity:0,visibility:'hidden'}); scenes.push({g,date:c.date,type:'chapter'});
+  const L=el('g',{class:'in'},g);
+  el('text',{x:120,y:150,'font-size':22,fill:C.clay,'letter-spacing':6},L,'CHAPTER 0'+(ci+1));
+  el('text',{x:112,y:330,'font-size':190,'font-weight':700,fill:'none',stroke:C.clay,'stroke-width':3,class:'num'},L,c.year);
+  const L2=el('g',{class:'in'},g);
+  el('text',{x:120,y:420,'font-size':46,'font-weight':700,fill:C.ink,class:'serif'},L2,c.ch);
+  el('text',{x:120,y:470,'font-size':24,fill:C.muted},L2,c.note);
+  const sbg=el('g',{class:'in'},g); starburst(sbg,170,600,46,10,C.clay);
+  c.cards.forEach((k,i)=>{
+    const x=640,y=110+i*160,w=840,h=132;
+    const cg=el('g',{class:'in card'},g);
+    el('rect',{x:x+6,y:y+6,width:w,height:h,rx:16,fill:C.line},cg);
+    el('rect',{x,y,width:w,height:h,rx:16,fill:C.card,stroke:C.ink,'stroke-width':1.5},cg);
+    el('rect',{x:x+18,y:y+22,width:6,height:h-44,rx:3,fill:k.color||C.clay},cg);
+    el('text',{x:x+48,y:y+40,'font-size':18,fill:k.color===C.ink?C.muted:C.deep,class:'num','letter-spacing':1},cg,k.d);
+    el('text',{x:x+48,y:y+80,'font-size':32,'font-weight':700,fill:C.ink,class:'serif'},cg,k.t);
+    el('text',{x:x+48,y:y+113,'font-size':21,fill:C.muted},cg,k.s);
+  });
+});
+
+/* S7 family tree */
+(function(){
+  const g=el('g',{opacity:0,visibility:'hidden'}); scenes.push({g,date:'2026-12-01',type:'tree'});
+  el('text',{x:120,y:110,'font-size':22,fill:C.clay,'letter-spacing':6,class:'in'},g,'FAMILY TREE');
+  el('text',{x:120,y:168,'font-size':46,'font-weight':700,fill:C.ink,class:'serif in'},g,'四条产品线 · 44 个月 · 30 个模型');
+  const fx=d=>300+(new Date(d)-new Date('2023-01-01'))/(new Date('2027-01-01')-new Date('2023-01-01'))*1180;
+  const grid=el('g',{class:'in'},g);
+  for(let y=2023;y<=2026;y++){
+    const x=fx(y+'-01-01');
+    el('line',{x1:x,y1:215,x2:x,y2:740,stroke:C.line,'stroke-width':1.5,'stroke-dasharray':'4 6'},grid);
+    el('text',{x:x+8,y:760,'font-size':18,fill:C.muted,class:'num'},grid,y);
+  }
+  const lanes=[
+    {n:'Fable',sub:'Mythos 级',y:265,c:C.deep,m:[['2026-06-09','5'],['2026-09-01','5.1'],['2026-11-09','5.2']]},
+    {n:'Opus',sub:'最强档',y:395,c:C.clay,m:[['2023-03-14','1'],['2023-07-11','2'],['2023-11-21','2.1'],['2024-03-04','3'],['2025-05-22','4'],['2025-08-05','4.1'],['2025-11-24','4.5'],['2026-02-05','4.6'],['2026-04-16','4.7'],['2026-05-28','4.8'],['2026-07-24','5'],['2026-09-22','5.5']]},
+    {n:'Sonnet',sub:'均衡档',y:525,c:C.sage,m:[['2024-03-04','3'],['2024-06-21','3.5'],['2024-10-22','3.5新'],['2025-02-24','3.7'],['2025-05-22','4'],['2025-09-29','4.5'],['2026-02-17','4.6'],['2026-06-30','5'],['2026-09-28','5.5']]},
+    {n:'Haiku',sub:'轻快档',y:655,c:C.muted,m:[['2023-03-14','Instant'],['2024-03-13','3'],['2024-11-04','3.5'],['2025-10-15','4.5'],['2026-10-07','5.5']]},
+  ];
+  g._lines=[];g._dots=[];
+  lanes.forEach(l=>{
+    const lg=el('g',{class:'in'},g);
+    el('text',{x:120,y:l.y+4,'font-size':30,'font-weight':700,fill:l.c,class:'serif'},lg,l.n);
+    el('text',{x:120,y:l.y+34,'font-size':17,fill:C.muted},lg,l.sub);
+    const x1=fx(l.m[0][0]),x2=fx(l.m[l.m.length-1][0]);
+    const ln=el('line',{x1,y1:l.y,x2,y2:l.y,stroke:l.c,'stroke-width':4,'stroke-linecap':'round',
+      'stroke-dasharray':x2-x1+1,'stroke-dashoffset':x2-x1+1},g);
+    g._lines.push(ln);
+    l.m.forEach(([d,lab],i)=>{
+      const x=fx(d); const dg=el('g',{},g);
+      el('circle',{cx:x,cy:l.y,r:11,fill:C.card,stroke:l.c,'stroke-width':4},dg);
+      el('text',{x,y:l.y+(i%2?40:-22),'text-anchor':'middle','font-size':15,fill:C.ink,class:'num'},dg,lab);
+      g._dots.push({dg,t:new Date(d)});
+    });
+  });
+  g._dots.sort((a,b)=>a.t-b.t);
+  const note=el('g',{class:'in'},g);
+  el('text',{x:1480,y:800,'text-anchor':'end','font-size':17,fill:C.muted},note,'Mythos 5 / 5.1 / 5.2 为限量开放版本，未画出 · 数据截至 2026 年 12 月');
+})();
+
+/* S8 end */
+(function(){
+  const g=el('g',{opacity:0,visibility:'hidden'}); scenes.push({g,date:'2026-12-06',type:'end'});
+  const sb=starburst(g,800,320,90,18,C.clay); g._sb=sb;
+  el('text',{x:800,y:520,'text-anchor':'middle','font-size':72,'font-weight':700,fill:C.ink,class:'serif in'},g,'下一章，未完待续');
+  el('text',{x:800,y:580,'text-anchor':'middle','font-size':24,fill:C.muted,class:'in'},g,'2023 年 5 个模型 → 2026 年 12 个，迭代越来越快');
+})();
+
+/* ---------- narration ---------- */
+const SCRIPT=[
+ '这是 Claude 的故事。从一篇关于 AI 安全的论文开始，到今天一个拥有四条产品线的模型家族。',
+ '2021 年，一群从 OpenAI 出走的研究员创办了 Anthropic，把 AI 安全当作公司的立身之本。同年 5 月，他们拿到了 1.24 亿美元的首轮融资。2022 年底，团队发表了 Constitutional AI 论文，让 AI 依照一套原则自我批评、自我修正。这套方法，成了之后每一代 Claude 的底色。',
+ '2023 年 3 月 14 日，Claude 正式登场，同时推出更轻快的 Claude Instant。两个月后，上下文窗口从九千扩展到十万 token，成为第一个做到这一点的前沿模型。7 月，Claude 2 发布，网页版开放公测。11 月的 Claude 2.1，又把上下文推到了二十万。',
+ '2024 年 3 月，Claude 3 家族亮相，Haiku、Sonnet、Opus 三档从此定型，全系都能看图。6 月，Claude 3.5 Sonnet 带来全面增强，还推出了 Artifacts。10 月，Computer Use 开放公测，模型第一次能自己操作电脑。11 月，Anthropic 发布了 MCP，一个连接 AI 与外部工具的开放标准。',
+ '2025 年 2 月，Claude 3.7 Sonnet 成为第一个混合推理模型，既能秒答，也能深度思考。同一天，Claude Code 预览版发布，让 Claude 直接在终端里写代码。5 月，Claude 4 到来。到年底，三档模型全部升级到了 4.5 代。',
+ '2026 年上半年，Opus 从 4.6 一路迭代到 4.8。6 月 9 日，Anthropic 推出 Fable 5 和 Mythos 5，在 Opus 之上开辟了新的一档。但仅仅三天后，一纸美国出口管制指令，让这两款新模型被迫下线。直到 6 月底指令解除，Fable 5 才重返全球。紧接着，Sonnet 5 和 Opus 5 相继发布。',
+ '2026 年下半年，迭代更快了。9 月 1 日，Fable 5.1 发布。三周后，Opus 5.5 登场，多数工作达到 Fable 5.1 的水平，成本却低了约四成。Sonnet 5.5 和 Haiku 5.5 随后到齐。11 月 9 日，Fable 5.2 发布，输出更快，价格更低，成为目前的旗舰。',
+ '把这些点连起来，就是 Claude 的族谱。四条产品线，44 个月，30 个模型。',
+ '2023 年发布了 5 个模型，2026 年已经是 12 个。Claude 的故事，下一章，未完待续。'
+];
+const subEl=document.getElementById('sub');
+const hasTTS='speechSynthesis' in window;
+let voice=null, muted=false, userPaused=true, waiting=false, tok=0, narr={scene:-1,active:false};
+const keep=[];
+function pickVoice(){
+  if(!hasTTS) return;
+  const vs=speechSynthesis.getVoices();
+  const zh=vs.filter(v=>/^zh/i.test(v.lang));
+  const cn=zh.filter(v=>/zh[-_]CN/i.test(v.lang));
+  const pool=cn.length?cn:zh;
+  voice=pool.find(v=>/Xiaoxiao|Yunxi|Yunyang|Natural|Online/i.test(v.name))||pool[0]||null;
+  document.getElementById('vinfo').textContent = voice
+    ? '配音语音：'+voice.name
+    : '未检测到中文语音，将只显示字幕。可在系统设置中安装中文语音包。';
+}
+if(hasTTS){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; } else pickVoice();
+function after(fn,ms){ setTimeout(function w(){ if(userPaused) return setTimeout(w,200); fn(); },ms); }
+function stopNarr(){
+  tok++; narr.active=false; waiting=false; subEl.textContent='';
+  if(hasTTS) speechSynthesis.cancel();
+}
+function finishNarr(t){
+  if(t!==tok) return;
+  narr.active=false; subEl.textContent='';
+  if(waiting){ waiting=false; if(!userPaused) tl.play(); }
+}
+function speakScene(i){
+  stopNarr();
+  const t=tok; narr={scene:i,active:true};
+  const parts=SCRIPT[i].match(/[^。！？]+[。！？]?/g)||[];
+  const next=k=>{
+    if(t!==tok) return;
+    if(k>=parts.length) return after(()=>finishNarr(t),400);
+    const s=parts[k].trim();
+    subEl.innerHTML=''; const sp=document.createElement('span'); sp.textContent=s; subEl.appendChild(sp);
+    if(!muted && voice && hasTTS){
+      let done=false;
+      const go=()=>{ if(done) return; done=true; if(t===tok) next(k+1); };
+      const u=new SpeechSynthesisUtterance(s);
+      u.voice=voice; u.lang=voice.lang; u.rate=1.05; u.pitch=1;
+      u.onend=go; u.onerror=go; keep.push(u); if(keep.length>20) keep.shift();
+      speechSynthesis.speak(u);
+      after(go, s.length*420+4000); // safety net if onend never fires
+    } else {
+      after(()=>next(k+1), Math.max(1600, s.length*230));
+    }
+  };
+  next(0);
+}
+function gate(i){
+  if(narr.active && narr.scene===i){ waiting=true; tl.pause(); }
+}
+
+/* ---------- timeline ---------- */
+const chapEl=document.getElementById('chap');
+const tl=gsap.timeline({paused:true,onUpdate:()=>{
+  document.getElementById('fill').style.width=(tl.progress()*100)+'%';
+  const t=tl.time(); let cur=0;
+  scenes.forEach((s,i)=>{ if(t>=tl.labels['s'+i]-0.01) cur=i; });
+  [...chapEl.children].forEach((d,i)=>d.classList.toggle('on',i<=cur));
+}});
+
+scenes.forEach((s,i)=>{
+  const g=s.g; const ins=g.querySelectorAll('.in');
+  tl.addLabel('s'+i);
+  tl.set(g,{autoAlpha:1});
+  if(i===1) tl.to(tl_g,{opacity:1,duration:.6},'s'+i);
+  tl.to(marker,{x:tx(s.date),duration:1.4,ease:'power2.inOut'},'s'+i);
+  tl.call(speakScene,[i],'s'+i+'+=.3');
+  if(s.type==='title'||s.type==='end'){
+    const sb=g._sb;
+    sb.rays.forEach(r=>{ const x2=+r.getAttribute('x2'),y2=+r.getAttribute('y2');
+      tl.fromTo(r,{attr:{x2:sb.cx,y2:sb.cy}},{attr:{x2,y2},duration:.9,ease:'back.out(2)'},'s'+i+'+='+(Math.random()*.4)); });
+    tl.from(ins,{opacity:0,y:40,duration:.9,stagger:.3,ease:'power3.out'},'s'+i+'+=.6');
+    tl.to(sb.g,{rotation:30,svgOrigin:sb.cx+' '+sb.cy,duration:4,ease:'none'},'s'+i);
+    tl.call(gate,[i],'+=.8');
+    if(s.type==='title') tl.to(g,{autoAlpha:0,duration:.6},'+=.4');
+  } else if(s.type==='chapter'){
+    tl.from(ins,{opacity:0,y:36,duration:.7,stagger:.32,ease:'power3.out'},'s'+i+'+=.1');
+    tl.call(gate,[i],'+=1.2');
+    tl.to(g,{autoAlpha:0,y:-20,duration:.6},'+=.5');
+  } else if(s.type==='tree'){
+    tl.from(ins,{opacity:0,y:30,duration:.6,stagger:.15,ease:'power3.out'},'s'+i+'+=.1');
+    tl.to(g._lines,{attr:{'stroke-dashoffset':0},duration:2.6,ease:'power1.inOut',stagger:.15},'s'+i+'+=.8');
+    tl.from(g._dots.map(d=>d.dg),{opacity:0,scale:0,transformOrigin:'50% 50%',duration:.35,stagger:.09,ease:'back.out(3)'},'s'+i+'+=.9');
+    tl.call(gate,[i],'+=1.5');
+    tl.to(tl_g,{opacity:0,duration:.6},'+=.5');
+    tl.to(g,{autoAlpha:0,duration:.6},'<');
+  }
+  const dot=document.createElement('span'); dot.title='第 '+(i+1)+' 幕';
+  dot.onclick=()=>{ hideStart(); stopNarr(); userPaused=false; tl.seek('s'+i); tl.play(); setBtn(); };
+  chapEl.appendChild(dot);
+});
+tl.to({}, {duration:.6});
+
+const btn=document.getElementById('play');
+function setBtn(){btn.textContent=userPaused?'播放':'暂停';}
+function doPlay(){
+  userPaused=false;
+  if(hasTTS) speechSynthesis.resume();
+  if(waiting && !narr.active) waiting=false;
+  if(!waiting) tl.play();
+  setBtn();
+}
+function doPause(){ userPaused=true; tl.pause(); if(hasTTS) speechSynthesis.pause(); setBtn(); }
+function restart(){ hideStart(); stopNarr(); userPaused=false; tl.restart(); setBtn(); }
+btn.onclick=()=>{ if(tl.progress()>=1) return restart(); userPaused?doPlay():doPause(); };
+document.getElementById('replay').onclick=restart;
+const muteBtn=document.getElementById('mute');
+muteBtn.onclick=()=>{
+  muted=!muted; muteBtn.textContent='配音：'+(muted?'关':'开');
+  if(muted && hasTTS) speechSynthesis.cancel(); // current sentence ends, subtitles continue
+};
+tl.eventCallback('onComplete',()=>{ userPaused=true; setBtn(); });
+document.getElementById('bar').onclick=e=>{
+  hideStart();
+  const r=e.currentTarget.getBoundingClientRect();
+  stopNarr(); userPaused=false;
+  tl.progress(Math.min(.999,Math.max(0,(e.clientX-r.left)/r.width))); tl.play(); setBtn();
+};
+document.addEventListener('keydown',e=>{ if(e.code==='Space'){e.preventDefault(); if(startEl.style.display!=='none') return go(); btn.click();} });
+
+/* start overlay: browsers need a click before audio can play */
+const startEl=document.getElementById('start');
+function hideStart(){ startEl.style.display='none'; }
+function go(){
+  hideStart();
+  if(hasTTS){ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(' '); u.volume=0; speechSynthesis.speak(u); }
+  userPaused=false; tl.play(0); setBtn();
+}
+document.getElementById('go').onclick=go;
+setBtn();
+</script>
+</body>
+</html>
