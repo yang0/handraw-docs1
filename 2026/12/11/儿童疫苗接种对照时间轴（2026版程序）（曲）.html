@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>儿童疫苗接种对照时间轴（2026版程序）（曲）</title>
+  <style>
+    :root {
+      --bg: #f4f7fb;
+      --paper: #ffffff;
+      --ink: #172033;
+      --muted: #5f6b7f;
+      --line: #d9e1ed;
+      --free: #0f766e;
+      --free-bg: #ecfdf8;
+      --paid: #b45309;
+      --paid-bg: #fff8eb;
+      --same: #2563eb;
+      --contains: #7c3aed;
+      --paidrel: #ea580c;
+      --warn: #b42318;
+      --warn-bg: #fff1f0;
+      --ok: #16794c;
+      --ok-bg: #ecfdf3;
+      --note: #1d4ed8;
+      --note-bg: #eff6ff;
+      --shadow: 0 8px 24px rgba(29, 41, 57, 0.08);
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      line-height: 1.55;
+    }
+    a { color: var(--note); }
+    .wrap { max-width: 1500px; margin: 0 auto; padding: 28px 22px 60px; }
+    header {
+      background: linear-gradient(135deg, #0f3d5c 0%, #0b6a73 100%);
+      color: #fff;
+      border-radius: 20px;
+      padding: 26px 30px;
+      box-shadow: var(--shadow);
+    }
+    h1 { margin: 0 0 6px; font-size: 27px; letter-spacing: .02em; }
+    .subtitle { margin: 0; opacity: .92; font-size: 14px; }
+    .meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .meta span { background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.22); border-radius: 999px; padding: 4px 10px; font-size: 12px; }
+    .callout {
+      margin-top: 18px;
+      background: var(--warn-bg);
+      border-left: 5px solid var(--warn);
+      padding: 14px 16px;
+      border-radius: 10px;
+      color: #54120e;
+      font-size: 14px;
+    }
+    .legend, .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 18px;
+      align-items: center;
+      margin: 18px 0 10px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .legend i { display: inline-block; width: 28px; height: 0; border-top: 3px solid; vertical-align: middle; margin-right: 6px; }
+    .legend .same { border-color: var(--same); }
+    .legend .contains { border-color: var(--contains); }
+    .legend .paidrel { border-color: var(--paidrel); border-top-style: dashed; }
+    .controls { background: var(--paper); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+    .controls label { display: inline-flex; gap: 6px; align-items: center; cursor: pointer; }
+    .timeline-shell {
+      position: relative;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+    }
+    #linkLayer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1; pointer-events: none; }
+    #timeline { position: relative; z-index: 2; }
+    .colhead {
+      display: grid;
+      grid-template-columns: minmax(330px, 1fr) 112px minmax(330px, 1fr);
+      gap: 14px;
+      padding: 18px 18px 12px;
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      background: rgba(255,255,255,.96);
+      backdrop-filter: blur(6px);
+      z-index: 5;
+    }
+    .colhead h2 { margin: 0; font-size: 17px; text-align: center; }
+    .colhead .free { color: var(--free); }
+    .colhead .paid { color: var(--paid); }
+    .row {
+      display: grid;
+      grid-template-columns: minmax(330px, 1fr) 112px minmax(330px, 1fr);
+      gap: 14px;
+      padding: 14px 18px;
+      border-bottom: 1px dashed var(--line);
+      position: relative;
+    }
+    .row:last-child { border-bottom: 0; }
+    .axis { position: relative; display: flex; align-items: flex-start; justify-content: center; }
+    .axis::before {
+      content: "";
+      position: absolute;
+      top: -14px;
+      bottom: -14px;
+      width: 3px;
+      background: #cfd8e5;
+      border-radius: 3px;
+    }
+    .row:first-of-type .axis::before { top: 18px; }
+    .age {
+      position: relative;
+      z-index: 3;
+      margin-top: 12px;
+      background: #17324d;
+      color: #fff;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+      box-shadow: 0 0 0 4px #fff;
+    }
+    .side { display: flex; flex-direction: column; gap: 9px; min-width: 0; }
+    .card {
+      position: relative;
+      border: 1px solid var(--line);
+      border-left: 4px solid var(--free);
+      background: var(--free-bg);
+      border-radius: 12px;
+      padding: 10px 12px;
+      box-shadow: 0 2px 8px rgba(29,41,57,.04);
+      transition: opacity .16s, transform .16s, box-shadow .16s;
+    }
+    .side.right .card { border-left-color: var(--paid); background: var(--paid-bg); }
+    .card:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(29,41,57,.10); }
+    .card.dim { opacity: .28; }
+    .card.hot { box-shadow: 0 0 0 3px rgba(37,99,235,.22), 0 8px 20px rgba(29,41,57,.12); }
+    .side .card.done { background: #eef2f7; border-left-color: #94a3b8; }
+    .card.done .name { color: var(--muted); text-decoration: line-through; }
+    .card.done .scope, .card.done .tags { opacity: .65; }
+    .side .card.linked { background: #eef2f7; border-left-color: #94a3b8; }
+    .card.linked .name { color: var(--muted); text-decoration: line-through; text-decoration-style: dashed; text-decoration-color: var(--contains); }
+    .card.linked .scope, .card.linked .tags { opacity: .65; }
+    .card.linked .name::after {
+      content: '关联'; font-size: 10px; font-weight: 600; color: var(--contains);
+      text-decoration: none; margin-left: 7px; padding: 1px 5px;
+      border: 1px solid #c9b6f7; border-radius: 999px; white-space: nowrap;
+    }
+    .check {
+      position: absolute; top: 11px; right: 11px;
+      width: 19px; height: 19px; border: 2px solid #9aa7b8; border-radius: 5px;
+      background: #fff; cursor: pointer; z-index: 6;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 800; color: #fff; line-height: 1;
+      user-select: none;
+    }
+    .check:hover { border-color: var(--ok); }
+    .card.done .check { background: var(--ok); border-color: var(--ok); }
+    .progress {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+      background: var(--paper); border: 1px solid var(--line); border-radius: 12px;
+      padding: 10px 14px; margin: 10px 0 0; font-size: 13px; color: var(--muted);
+    }
+    .progress strong { color: var(--ok); font-size: 15px; }
+    .progress-track { flex: 1 1 220px; height: 9px; background: #e5eaf1; border-radius: 999px; overflow: hidden; }
+    .progress-fill { height: 100%; width: 0; background: var(--ok); border-radius: 999px; transition: width .2s; }
+    .progress button {
+      border: 1px solid #f3b7b2; background: #fff; color: var(--warn);
+      border-radius: 8px; padding: 5px 10px; font-size: 12px; cursor: pointer;
+    }
+    .progress button:hover { background: var(--warn-bg); }
+    .name { font-weight: 750; font-size: 14px; margin-bottom: 3px; padding-right: 26px; }
+    .total-dose { color: var(--muted); font-weight: 500; font-size: 12px; }
+    .dose { color: #263449; font-size: 13px; }
+    .scope { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 7px; }
+    .tag { font-size: 11px; border-radius: 999px; padding: 2px 7px; border: 1px solid; }
+    .tag.warn { color: var(--warn); border-color: #f3b7b2; background: #fff; }
+    .tag.note { color: var(--note); border-color: #bfd4ff; background: #fff; }
+    .tag.ok { color: var(--ok); border-color: #a7dcc1; background: #fff; }
+    path.link { fill: none; stroke-width: 2.1; opacity: .28; transition: opacity .16s, stroke-width .16s; }
+    path.link.same { stroke: var(--same); }
+    path.link.contains { stroke: var(--contains); }
+    path.link.paidrel { stroke: var(--paidrel); stroke-dasharray: 7 6; }
+    path.link.dim { opacity: .04; }
+    path.link.hot { opacity: 1; stroke-width: 3.4; }
+    .tooltip {
+      position: fixed;
+      z-index: 50;
+      max-width: 330px;
+      background: #111827;
+      color: #fff;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      pointer-events: none;
+      display: none;
+      box-shadow: 0 10px 24px rgba(0,0,0,.25);
+    }
+    section.panel {
+      margin-top: 20px;
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+    }
+    section.panel h2 { margin: 0 0 12px; font-size: 19px; }
+    .diff-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; }
+    .diff {
+      border: 1px solid #f2c6c1;
+      background: var(--warn-bg);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+    }
+    .diff strong { display: block; color: var(--warn); margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; vertical-align: top; padding: 9px 10px; border-bottom: 1px solid var(--line); }
+    th { background: #f7f9fd; color: var(--muted); font-weight: 700; }
+    tr:last-child td { border-bottom: 0; }
+    .pill { display: inline-block; font-size: 11px; border-radius: 999px; padding: 2px 8px; font-weight: 700; }
+    .pill.same { background: #e8f0ff; color: var(--same); }
+    .pill.contains { background: #f1e9ff; color: var(--contains); }
+    .pill.paidrel { background: #fff0e6; color: var(--paidrel); }
+    .sources li { margin-bottom: 7px; word-break: break-all; }
+    .footnote { color: var(--muted); font-size: 12px; margin-top: 12px; }
+    @media (max-width: 980px) {
+      .colhead, .row { grid-template-columns: 1fr 76px 1fr; gap: 8px; padding-left: 10px; padding-right: 10px; }
+      .card { padding: 8px 9px; }
+      .age { font-size: 11px; padding: 4px 7px; }
+    }
+    @media print {
+      body { background: #fff; }
+      .wrap { max-width: none; padding: 0; }
+      .controls { display: none; }
+      .timeline-shell, section.panel { box-shadow: none; }
+      .row, .card { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>儿童疫苗接种对照时间轴（2026版程序）（曲）</h1>
+    <p class="subtitle">左侧：国家免疫规划疫苗儿童免疫程序（2026年版）｜右侧：自费疫苗按新版免费节点重新衔接｜连线：预防内容相同或存在包含关系</p>
+    <div class="meta">
+      <span>原照片拍摄：2026-12-02</span>
+      <span>按2026版重排：2026-12-10</span>
+      <span>免费依据：国疾控卫免发〔2026〕16号</span>
+      <span>自费项：以疫苗说明书和接种门诊为准</span>
+    </div>
+  </header>
+
+  <div class="callout">
+    <strong>本版按 2026 版程序重排：</strong>免费百白破改为 <strong>2、4、6、18月龄和6周岁各1剂</strong>；白破疫苗仅用于<strong>7—11周岁补种</strong>，已移出常规0—6岁程序；新增<strong>13周岁免费双价HPV两剂</strong>（间隔6个月）。自费疫苗自身的说明书程序未改变，本图按新的免费节点重新对齐替代关系；月龄错位处已标注。实际接种须以儿童预防接种证、当地门诊评估和具体疫苗说明书为准。
+  </div>
+
+  <div class="controls">
+    <strong>显示连线：</strong>
+    <label><input type="checkbox" data-rel="same" checked /> 同病原／可替代</label>
+    <label><input type="checkbox" data-rel="contains" checked /> 自费包含免费抗原并扩展</label>
+    <label><input type="checkbox" data-rel="paidrel" checked /> 自费之间同类／衔接</label>
+    <span>提示：鼠标悬停卡片可高亮其全部关系线；点击关系表行也可定位。</span>
+  </div>
+
+  <div class="progress">
+    <span>接种记录：<strong id="doneCount">0</strong> / <span id="totalCount">62</span> 剂次</span>
+    <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+    <span>关联项 <strong id="linkedCount" style="color:var(--contains)">0</strong> 项（虚线删除线＋“关联”标记，勾选框保持空白）</span>
+    <span id="saveHint">勾选会自动保存在本机浏览器</span>
+    <button id="resetDone" type="button">清空记录</button>
+  </div>
+
+  <div class="legend">
+    <span><i class="same"></i>蓝色实线：预防病原相同／可按规则替代</span>
+    <span><i class="contains"></i>紫色实线：自费含免费抗原，并额外覆盖其他病原</span>
+    <span><i class="paidrel"></i>橙色虚线：自费之间同类、择一或序贯关系</span>
+    <span><i class="contains" style="border-top-style:dashed"></i>名称虚线删除线＋“关联”：因勾选了对应项目而被标记，不代表已接种</span>
+  </div>
+  <p style="margin:0 0 10px;color:var(--muted);font-size:12px;">“共X剂”按同名疫苗在时间轴中出现的次数统计：脊灰灭活疫苗合计4剂为全程IPV方案，免费程序实际为2剂IPV＋2剂口服bOPV。</p>
+
+  <div class="timeline-shell">
+    <svg id="linkLayer" aria-hidden="true"></svg>
+    <div id="timeline">
+      <div class="colhead">
+        <h2 class="free">免费（2026版程序）</h2>
+        <div></div>
+        <h2 class="paid">自费（按2026版衔接）</h2>
+      </div>
+    </div>
+  </div>
+
+  <section class="panel">
+    <h2>2026版相对原海报的关键调整</h2>
+    <div class="diff-grid">
+      <div class="diff"><strong>1. 免费百白破程序整体改变</strong>原表为3、4、5、18月龄＋6岁白破。2026版改为DTaP 2、4、6、18月龄＋6周岁第5剂，共5剂；6岁由白破改为百白破。</div>
+      <div class="diff"><strong>2. 白破疫苗仅限补种</strong>2026版明确：免疫规划白破疫苗（DT）仅用于7—11周岁儿童补种，不再出现在0—6岁常规程序中。</div>
+      <div class="diff"><strong>3. 五联／四联与新版月龄错位</strong>五联仍为2、3、4＋18月龄，四联仍为3、4、5＋18月龄。其中五联3月龄第2剂对应免费4月龄DTaP第2剂，四联5月龄第3剂对应免费6月龄DTaP第3剂；已全程接种五联／四联者，6岁仍需补种免费DTaP第5剂。</div>
+      <div class="diff"><strong>4. ACYW135按3岁／6岁对齐</strong>原海报写2岁和6岁；2026版免费A+C群流脑为3岁和6岁。自费ACYW135通常推荐3岁和6岁各1剂、间隔至少3年，本图按3岁节点重排，2岁接种须门诊确认。</div>
+      <div class="diff"><strong>5. “13价后无需23价”表述过宽</strong>13价与23价覆盖血清型不同。对≥24月龄且有高危因素的儿童，PCV13不能替代PPSV23；是否接种23价须按风险评估。</div>
+      <div class="diff"><strong>6. 乙脑／甲肝灭活属规划内可选程序</strong>乙脑灭活4剂、甲肝灭活2剂均在2026版国家免疫程序表内；照片列为自费，实际是否收费取决于当地采购和接种单位。</div>
+      <div class="diff"><strong>7. 新增13岁免费双价HPV</strong>2026版新增13周岁双价HPV疫苗，2剂次、第1与第2剂间隔6个月。原照片未覆盖该年龄节点。</div>
+      <div class="diff"><strong>8. 腮腺炎防护由麻腮风覆盖</strong>麻腮风含腮腺炎成分，接种证自费栏的腮腺炎疫苗标注“已种替代疫苗”且无日期，表示未单独接种；腮腺炎防护实际由2剂免费麻腮风提供，无需另种单价腮腺炎疫苗。</div>
+      <div class="diff"><strong>9. 无免费对应的自费项</strong>轮状病毒、13/23价肺炎、EV71、水痘在程序表中没有免费同类，属额外保护；Hib已包含在四联／五联中，避免重复接种。</div>
+    </div>
+    <p class="footnote">原照片“3月龄四联疫苗”说明贴纸有遮挡；已按同一说明在其他节点的完整文字还原为“预防百日咳、白喉、破伤风、b型流感嗜血杆菌侵入性感染；可替代百白破疫苗、Hib疫苗”。</p>
+  </section>
+
+  <section class="panel">
+    <h2>关系明细（与图中连线一一对应）</h2>
+    <table id="relTable">
+      <thead><tr><th style="width:18%">类型</th><th style="width:26%">免费项</th><th style="width:26%">自费项</th><th>关系与核对结论</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="panel sources">
+    <h2>公开资料来源</h2>
+    <ol>
+      <li><a href="https://wsjk.ln.gov.cn/wsjk/zfxxgk/zc/gjjwj/2026080914181242596/index.shtml" target="_blank" rel="noopener">国家疾控局、国家卫生健康委：《关于印发国家免疫规划疫苗儿童免疫程序及说明（2026年版）的通知》（国疾控卫免发〔2026〕16号）</a></li>
+      <li><a href="https://www.ndcpa.gov.cn/jbkzzx/c100013/common/content/content_2073002930292035584.html" target="_blank" rel="noopener">国家疾病预防控制局：《国家免疫规划疫苗儿童免疫程序及说明（2026年版）》解读问答</a></li>
+      <li><a href="https://www.sayibak.gov.cn/sybkq/c123254/202611/cb1333cfe5f34b22904733b0e508909c.shtml" target="_blank" rel="noopener">沙依巴克区人民政府：《国家免疫规划疫苗儿童免疫程序表（2026年版）》完整表格与注释</a></li>
+      <li><a href="https://www.gzscdc.org.cn/ggfw/jkjy/kpxc/yfjz/content_5980" target="_blank" rel="noopener">贵州省疾控中心：含b型流感嗜血杆菌成分疫苗（Hib、四联、五联程序）</a></li>
+      <li><a href="https://pfizermedicalinformation.cn/products/package-insert/prevenar13" target="_blank" rel="noopener">辉瑞医学信息：沛儿13中国说明书（13价肺炎程序、血清型及高危儿童限度）</a></li>
+      <li><a href="https://www.gzscdc.org.cn/ggfw/jkjy/kpxc/yfjz/content_5851" target="_blank" rel="noopener">贵州省疾控中心：肺炎疫苗（13价与23价覆盖血清型、适用人群和程序）</a></li>
+      <li><a href="https://www.chinacdc.cn/jkyj/crb2/bl/grxfxb/jswj_fxb/202409/P020240907592483972395.pdf" target="_blank" rel="noopener">中国疾控中心：《肠道病毒71型灭活疫苗使用技术指南》</a></li>
+      <li><a href="https://www.chinacdc.cn/jkyj/mygh02/ymkyfjb/sd/202606/t20260622_1837288.html" target="_blank" rel="noopener">中国疾控中心：水痘疫苗免疫程序与政策说明</a></li>
+      <li><a href="https://www.yncdc.cn/jkzt/jkzs/2026/15990.shtml" target="_blank" rel="noopener">云南省疾控中心：含脑膜炎球菌成分疫苗程序与替代原则</a></li>
+      <li><a href="https://www.peopleapp.com/rmharticle/30025749431" target="_blank" rel="noopener">人民日报客户端：轮状病毒疫苗种类与免疫程序</a></li>
+    </ol>
+  </section>
+</div>
+
+<div id="tooltip" class="tooltip"></div>
+
+<script>
+const free = (id, age, name, dose, scope, tags = []) => ({ id, side: 'left', age, name, dose, scope, tags });
+const paid = (id, age, name, dose, scope, tags = []) => ({ id, side: 'right', age, name, dose, scope, tags });
+
+const items = [
+  free('f_hepb1','出生时','乙肝疫苗','第1剂','预防乙型肝炎','2026版一致'),
+  free('f_bcg','出生时','卡介苗','第1剂','预防结核病（粟粒型肺结核、结核性脑膜炎）','2026版一致'),
+  free('f_hepb2','1月龄','乙肝疫苗','第2剂','"0-1-6"程序第2剂','2026版一致'),
+
+  paid('p_rv5_1','1月15天','五价轮状病毒疫苗','第1剂','预防G1、G2、G3、G4、G9所致婴幼儿轮状病毒胃肠炎','按厂牌说明'),
+  paid('p_pcv13_1','1月15天','13价肺炎疫苗','第1剂','预防13种肺炎球菌引起的侵袭性疾病','厂牌程序不同'),
+
+  free('f_ipv1','2月龄','脊灰灭活疫苗','第1剂','预防脊髓灰质炎；2026版第1剂','2026版一致'),
+  free('f_dtap1','2月龄','百白破疫苗','第1剂','预防白喉、百日咳、破伤风；2026版起始月龄提前','新版调整'),
+  paid('p_penta1','2月龄','五联疫苗','第1剂','白喉、破伤风、百日咳、脊灰、Hib侵入性感染','含免费DTaP+IPV'),
+  paid('p_hib1','2月龄','Hib疫苗','第1剂','预防b型流感嗜血杆菌引起的感染性疾病','五联/四联已含'),
+  paid('p_rv1','2月龄','轮状病毒疫苗','第1剂','预防A群轮状病毒引起的腹泻','与五价择一'),
+
+  paid('p_rv5_2','2月15天','五价轮状病毒疫苗','第2剂','3剂程序第2剂','按厂牌说明'),
+  paid('p_pcv13_2','2月15天','13价肺炎疫苗','第2剂','3+1程序第2剂','厂牌程序不同'),
+
+  free('f_ipv2','3月龄','脊灰灭活疫苗','第2剂','预防脊髓灰质炎；2026版第2剂','2026版一致'),
+  paid('p_penta2','3月龄','五联疫苗','第2剂','含DTaP、IPV、Hib成分','月龄错位：对应免费4月龄DTaP第2剂'),
+  paid('p_hib2','3月龄','Hib疫苗','第2剂','预防b型流感嗜血杆菌感染性疾病','五联/四联已含'),
+  paid('p_quad1','3月龄','四联疫苗','第1剂','预防白喉、破伤风、百日咳、Hib侵入性感染','月龄错位：对应免费2月龄DTaP第1剂'),
+
+  paid('p_rv5_3','3月15天','五价轮状病毒疫苗','第3剂','3剂程序第3剂；第3剂不晚于32周龄','按厂牌说明'),
+  paid('p_pcv13_3','3月15天','13价肺炎疫苗','第3剂','基础免疫第3剂','厂牌程序不同'),
+
+  free('f_dtap2','4月龄','百白破疫苗','第2剂','2026版第2剂（原表为3月龄第1剂）','新版调整'),
+  free('f_bopv3','4月龄','口服脊灰减毒疫苗','第3剂','预防脊髓灰质炎','2026版一致'),
+  paid('p_penta3','4月龄','五联疫苗','第3剂','基础免疫第3剂；替代4月龄bOPV与6月龄DTaP','含IPV、DTaP、Hib'),
+  paid('p_quad2','4月龄','四联疫苗','第2剂','基础免疫第2剂；含DTaP成分','2026版对齐'),
+  paid('p_hib3','4月龄','Hib疫苗','第3剂','预防b型流感嗜血杆菌感染性疾病','五联/四联已含'),
+  paid('p_ipv3','4月龄','脊灰灭活疫苗','第3剂','可替代4月龄口服脊灰减毒活疫苗','同病原替代'),
+
+  paid('p_quad3','5月龄','四联疫苗','第3剂','基础免疫第3剂；对应免费6月龄DTaP第3剂','月龄错位：提前1月'),
+
+  free('f_hepb3','6月龄','乙肝疫苗','第3剂','"0-1-6"程序第3剂','2026版一致'),
+  free('f_dtap3','6月龄','百白破疫苗','第3剂','2026版第3剂（原表为5月龄第3剂）','新版调整'),
+  free('f_mpsva1','6月龄','A群流脑疫苗','第1剂','预防流行性脑脊髓膜炎（A群）','2026版一致'),
+  paid('p_ac1','6月龄','A+C流脑疫苗（结合）','第1剂','预防A群、C群流行性脑脊髓膜炎；可替代免费A群','含A并扩展C'),
+  paid('p_ev71_1','6月龄','EV71型灭活疫苗','第1剂','预防EV71所致手足口病','仅防EV71'),
+
+  paid('p_ev71_2','7月龄','EV71型灭活疫苗','第2剂','2剂程序，间隔1个月','仅防EV71'),
+
+  free('f_mmr1','8月龄','麻腮风疫苗','第1剂','预防麻疹、风疹、流行性腮腺炎','2026版一致'),
+  free('f_jel1','8月龄','乙脑减毒活疫苗','第1剂','预防流行性乙型脑炎','2026版一致'),
+  paid('p_jei1','8月龄','乙脑灭活疫苗','第1剂','预防流行性乙型脑炎；可替代免费乙脑减毒活疫苗','同病原替代'),
+
+  paid('p_jei2','8月7天','乙脑灭活疫苗','第2剂','第1、2剂间隔7—10天','同病原替代'),
+
+  free('f_mpsva2','9月龄','A群流脑疫苗','第2剂','预防流行性脑脊髓膜炎（A群）','2026版一致'),
+  paid('p_ac2','9月龄','A+C流脑疫苗（结合）','第2剂','基础免疫第2剂','含A并扩展C'),
+
+  paid('p_var1','12月龄','水痘减毒活疫苗','第1剂','预防水痘-带状疱疹病毒引起的急性传染病','无免费对应'),
+  paid('p_pcv13_4','12月龄','13价肺炎疫苗','第4剂','加强免疫','厂牌程序不同'),
+
+  free('f_mmr2','18月龄','麻腮风疫苗','第2剂','预防麻疹、风疹、流行性腮腺炎','2026版一致'),
+  free('f_dtap4','18月龄','百白破疫苗','第4剂','2026版第4剂；与免费/自费加强程序一致','2026版一致'),
+  free('f_hepa_l','18月龄','甲肝减毒活疫苗','第1剂','预防甲型肝炎','2026版一致'),
+  paid('p_penta4','18月龄','五联疫苗','第4剂','加强免疫；6岁仍需免费DTaP第5剂','需补6岁DTaP'),
+  paid('p_quad4','18月龄','四联疫苗','第4剂','加强免疫；6岁仍需免费DTaP第5剂','需补6岁DTaP'),
+  paid('p_hib4','18月龄','Hib疫苗','第4剂','加强免疫','五联/四联已含'),
+  paid('p_hepa_i1','18月龄','甲肝灭活疫苗','第1剂','预防甲型肝炎；可替代免费甲肝减毒活疫苗','同病原替代'),
+  paid('p_ipv4','18月龄','脊灰灭活疫苗','第4剂','完成4剂含IPV成分后可不再口服bOPV','替代4岁bOPV'),
+
+  free('f_jel2','2岁','乙脑减毒活疫苗','第2剂','预防流行性乙型脑炎','2026版一致'),
+  paid('p_jei3','2岁','乙脑灭活疫苗','第3剂','灭活4剂程序第3剂','同病原替代'),
+  paid('p_hepa_i2','2岁','甲肝灭活疫苗','第2剂','灭活2剂程序第2剂','同病原替代'),
+  paid('p_ppsv23','2岁','23价肺炎球菌疫苗','第1剂','预防23种肺炎球菌荚膜型侵袭性感染','高风险人群；不能一概替代13价'),
+
+  free('f_mpsvac1','3岁','A+C群流脑疫苗','第1剂','预防流行性脑脊髓膜炎（A、C群）','2026版一致'),
+  paid('p_acwy1','3岁','ACYW135流脑疫苗','第1剂','预防A、C、Y、W135群流行性脑脊髓膜炎；可替代免费A+C群','按2026版3岁节点重排'),
+
+  free('f_bopv4','4岁','口服脊灰减毒疫苗','第4剂','预防脊髓灰质炎','2026版一致'),
+  paid('p_var2','4岁','水痘减毒活疫苗','第2剂','2剂程序第2剂','无免费对应'),
+
+  free('f_dtap5','6岁','百白破疫苗','第5剂','2026版新增第5剂；接种五联／四联者仍需本剂','新版调整'),
+  free('f_mpsvac2','6岁','A+C群流脑疫苗','第2剂','预防流行性脑脊髓膜炎（A、C群）','2026版一致'),
+  paid('p_jei4','6岁','乙脑灭活疫苗','第4剂','灭活4剂程序第4剂','同病原替代'),
+  paid('p_acwy2','6岁','ACYW135流脑疫苗','第2剂','4价流脑第2剂；与第1剂间隔至少3年','按2026版节点重排'),
+
+  free('f_dt_catchup','7—11岁','白破疫苗','补种','2026版：免疫规划白破疫苗仅用于7—11周岁补种','新版调整'),
+
+  free('f_hpv1','13岁','双价HPV疫苗','第1剂','预防人乳头瘤病毒感染；2026版新增','新版新增'),
+  free('f_hpv2','13岁','双价HPV疫苗','第2剂','第1、2剂间隔6个月；2026版新增','新版新增')
+];
+
+const rels = [
+  { type:'contains', from:'f_ipv1', to:'p_penta1', label:'五联含IPV成分，可替代2月龄免费脊灰灭活疫苗第1剂。' },
+  { type:'contains', from:'f_dtap1', to:'p_penta1', label:'五联含DTaP成分，可替代2月龄免费百白破第1剂；另含Hib。' },
+  { type:'contains', from:'f_ipv2', to:'p_penta2', label:'五联第2剂含IPV，对应3月龄免费IPV第2剂。' },
+  { type:'contains', from:'f_dtap2', to:'p_penta2', label:'五联第2剂含DTaP，对应免费4月龄百白破第2剂，实际接种提前至3月龄。' },
+  { type:'contains', from:'f_bopv3', to:'p_penta3', label:'五联第3剂含IPV，可替代4月龄免费口服脊灰减毒疫苗。' },
+  { type:'contains', from:'f_dtap3', to:'p_penta3', label:'五联第3剂含DTaP，对应免费6月龄百白破第3剂（五联实际于4月龄接种）。' },
+  { type:'contains', from:'f_dtap1', to:'p_quad1', label:'四联第1剂含DTaP，对应免费2月龄百白破第1剂（四联实际于3月龄接种）。' },
+  { type:'contains', from:'f_dtap2', to:'p_quad2', label:'四联第2剂含DTaP，可替代4月龄免费百白破第2剂，另含Hib。' },
+  { type:'contains', from:'f_dtap3', to:'p_quad3', label:'四联第3剂含DTaP，对应免费6月龄百白破第3剂，实际接种提前至5月龄。' },
+  { type:'contains', from:'f_dtap4', to:'p_penta4', label:'五联第4剂为DTaP加强剂，对应18月龄免费百白破第4剂，另含IPV和Hib。' },
+  { type:'contains', from:'f_dtap4', to:'p_quad4', label:'四联第4剂为DTaP加强剂，对应18月龄免费百白破第4剂，另含Hib。' },
+  { type:'contains', from:'f_mpsva1', to:'p_ac1', label:'免费A群仅防A群；自费A+C结合含A并扩展C，可替代基础免疫。' },
+  { type:'contains', from:'f_mpsva2', to:'p_ac2', label:'同上：自费A+C结合覆盖免费A群并增加C群，可替代第2剂。' },
+  { type:'contains', from:'f_mpsvac1', to:'p_acwy1', label:'免费A+C防A、C群；自费ACYW135含A、C并扩展Y、W135群，按3岁节点对齐。' },
+  { type:'contains', from:'f_mpsvac2', to:'p_acwy2', label:'免费A+C防A、C群；自费ACYW135覆盖更广，第2剂按6岁节点、与第1剂间隔至少3年。' },
+  { type:'same', from:'f_bopv3', to:'p_ipv3', label:'同为脊灰预防；4月龄自费IPV可按规则替代免费口服bOPV第3剂。' },
+  { type:'same', from:'f_bopv4', to:'p_ipv4', label:'同为脊灰预防；18月龄完成第4剂含IPV成分疫苗后，4岁无需再服bOPV。' },
+  { type:'same', from:'f_jel1', to:'p_jei1', label:'同为流行性乙型脑炎。免费减毒活为2剂程序、自费灭活为4剂程序，二者是完整替代路径；选择免费后自费灭活各剂均无需接种。' },
+  { type:'same', from:'f_jel1', to:'p_jei2', label:'乙脑灭活第2剂（8月7天）属自费4剂程序；已选免费减毒活路径，本剂无需接种。' },
+  { type:'same', from:'f_jel1', to:'p_jei3', label:'乙脑灭活第3剂（2岁）属自费4剂程序；已选免费减毒活路径，本剂无需接种。' },
+  { type:'same', from:'f_jel1', to:'p_jei4', label:'乙脑灭活第4剂（6岁）属自费4剂程序；已选免费减毒活路径，本剂无需接种。' },
+  { type:'same', from:'f_jel2', to:'p_jei1', label:'免费乙脑第2剂完成减毒活2剂全程；自费灭活第1剂无需再接种。' },
+  { type:'same', from:'f_jel2', to:'p_jei2', label:'免费乙脑全程完成后，自费灭活第2剂无需接种。' },
+  { type:'same', from:'f_jel2', to:'p_jei3', label:'免费减毒活2剂已覆盖2岁加强；自费灭活第3剂无需接种。' },
+  { type:'same', from:'f_jel2', to:'p_jei4', label:'免费减毒活全程完成后，自费灭活第4剂（6岁加强）无需接种。' },
+  { type:'same', from:'f_hepa_l', to:'p_hepa_i1', label:'同为甲型肝炎。免费减毒活1剂与自费灭活2剂是完整替代路径；选择免费后自费2剂均无需接种。' },
+  { type:'same', from:'f_hepa_l', to:'p_hepa_i2', label:'甲肝灭活第2剂（2岁）属自费2剂程序；已选免费减毒活路径，本剂无需接种。' },
+  { type:'paidrel', from:'p_rv5_1', to:'p_rv1', label:'同防轮状病毒，但血清型覆盖、适用年龄和程序不同；海报注明五价口服后不再接种单价。' },
+  { type:'paidrel', from:'p_pcv13_4', to:'p_ppsv23', label:'同防肺炎球菌；13价为结合疫苗、23价为多糖疫苗，覆盖血清型不同。高危儿童不能简单互替。' },
+  { type:'paidrel', from:'p_penta1', to:'p_quad1', label:'五联≈四联＋IPV；两者均含DTaP和Hib，择一，避免成分重复。' },
+  { type:'paidrel', from:'p_penta2', to:'p_quad2', label:'五联第2剂与四联第2剂均含DTaP、Hib，路径择一，不重复接种。' },
+  { type:'paidrel', from:'p_penta3', to:'p_quad3', label:'五联第3剂与四联第3剂均含DTaP、Hib，路径择一，不重复接种。' },
+  { type:'paidrel', from:'p_penta4', to:'p_quad4', label:'五联与四联加强剂均含DTaP、Hib，择一；两者完成后6岁仍需免费DTaP第5剂。' },
+  { type:'paidrel', from:'p_penta1', to:'p_hib1', label:'五联已含Hib成分；接种五联后无需另种Hib单苗。' },
+  { type:'paidrel', from:'p_penta2', to:'p_hib2', label:'五联第2剂已含Hib成分，无需另种对应Hib单苗。' },
+  { type:'paidrel', from:'p_penta3', to:'p_hib3', label:'五联第3剂已含Hib成分，无需另种对应Hib单苗。' },
+  { type:'paidrel', from:'p_penta4', to:'p_hib4', label:'五联加强剂已含Hib成分，无需另种Hib加强针。' },
+  { type:'paidrel', from:'p_penta1', to:'p_ipv3', label:'五联含IPV成分；接种五联后4月龄无需另种自费脊灰灭活疫苗第3剂。' },
+  { type:'paidrel', from:'p_penta1', to:'p_ipv4', label:'五联含IPV成分；全程4剂五联后无需再种自费脊灰灭活疫苗第4剂。' },
+  { type:'paidrel', from:'p_quad1', to:'p_hib1', label:'四联已含Hib成分；接种四联后无需另种Hib单苗。' },
+  { type:'paidrel', from:'p_quad2', to:'p_hib2', label:'四联第2剂已含Hib成分，无需另种对应Hib单苗。' },
+  { type:'paidrel', from:'p_quad3', to:'p_hib3', label:'四联第3剂已含Hib成分，无需另种对应Hib单苗。' },
+  { type:'paidrel', from:'p_quad4', to:'p_hib4', label:'四联加强剂已含Hib成分，无需另种Hib加强针。' }
+];
+
+const STORAGE_KEY = 'vaccineTimeline2026Done';
+let doneSet = new Set();
+try {
+  const saved = localStorage.getItem(STORAGE_KEY);
+  if (saved) JSON.parse(saved).forEach(id => doneSet.add(id));
+} catch (e) {}
+function persistDone() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...doneSet])); } catch (e) {}
+}
+const neighbors = new Map();
+rels.forEach(r => {
+  if (!neighbors.has(r.from)) neighbors.set(r.from, new Set());
+  if (!neighbors.has(r.to)) neighbors.set(r.to, new Set());
+  neighbors.get(r.from).add(r.to);
+  neighbors.get(r.to).add(r.from);
+});
+function updateLinked() {
+  const linked = new Set();
+  doneSet.forEach(id => (neighbors.get(id) || []).forEach(nid => { if (!doneSet.has(nid)) linked.add(nid); }));
+  document.querySelectorAll('.card').forEach(card => {
+    card.classList.toggle('linked', !doneSet.has(card.dataset.id) && linked.has(card.dataset.id));
+  });
+  document.getElementById('linkedCount').textContent = linked.size;
+}
+function toggleDone(id, card) {
+  if (doneSet.has(id)) doneSet.delete(id); else doneSet.add(id);
+  card.classList.toggle('done', doneSet.has(id));
+  const chk = card.querySelector('.check');
+  chk.setAttribute('aria-checked', doneSet.has(id) ? 'true' : 'false');
+  chk.textContent = doneSet.has(id) ? '✓' : '';
+  persistDone();
+  updateLinked();
+  updateProgress();
+}
+function updateProgress() {
+  document.getElementById('doneCount').textContent = doneSet.size;
+  document.getElementById('totalCount').textContent = items.length;
+  document.getElementById('progressFill').style.width = (doneSet.size / items.length * 100) + '%';
+}
+
+const ageOrder = ['出生时','1月龄','1月15天','2月龄','2月15天','3月龄','3月15天','4月龄','5月龄','6月龄','7月龄','8月龄','8月7天','9月龄','12月龄','18月龄','2岁','3岁','4岁','6岁','7—11岁','13岁'];
+const byAge = new Map(ageOrder.map(a => [a, []]));
+items.forEach(it => { if (!byAge.has(it.age)) throw new Error('Unknown age: ' + it.age); byAge.get(it.age).push(it); });
+
+const doseCount = new Map();
+items.forEach(it => doseCount.set(it.name, (doseCount.get(it.name) || 0) + 1));
+
+const timeline = document.getElementById('timeline');
+ageOrder.forEach(age => {
+  const row = document.createElement('div');
+  row.className = 'row';
+  const left = document.createElement('div'); left.className = 'side left';
+  const axis = document.createElement('div'); axis.className = 'axis';
+  const right = document.createElement('div'); right.className = 'side right';
+  axis.innerHTML = `<div class="age">${age}</div>`;
+  byAge.get(age).forEach(it => {
+    const card = document.createElement('div');
+    card.className = 'card' + (doneSet.has(it.id) ? ' done' : '');
+    card.dataset.id = it.id;
+    card.dataset.relIds = rels.map((r,i) => (r.from===it.id || r.to===it.id) ? i : '').filter(v => v!=='').join(',');
+    const tags = [it.tags].flat().map(t => {
+      let cls = 'note';
+      if (t.includes('旧版') || t.includes('需核对') || t.includes('遮挡') || t.includes('不能') || t.includes('错位')) cls = 'warn';
+      else if (t.includes('一致') || t.includes('同病原')) cls = 'ok';
+      return `<span class="tag ${cls}">${t}</span>`;
+    }).join('');
+    card.innerHTML = `<div class="check" role="checkbox" tabindex="0" aria-label="标记${it.name}${it.dose}为已接种" aria-checked="${doneSet.has(it.id)}">${doneSet.has(it.id) ? '✓' : ''}</div><div class="name">${it.name}<span class="total-dose">（共${doseCount.get(it.name)}剂）</span> · ${it.dose}</div><div class="scope">${it.scope}</div><div class="tags">${tags}</div>`;
+    const chk = card.querySelector('.check');
+    chk.addEventListener('click', e => { e.stopPropagation(); toggleDone(it.id, card); });
+    chk.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleDone(it.id, card); } });
+    (it.side === 'left' ? left : right).appendChild(card);
+  });
+  row.append(left, axis, right);
+  timeline.appendChild(row);
+});
+
+const svg = document.getElementById('linkLayer');
+const tooltip = document.getElementById('tooltip');
+const paths = [];
+const active = new Set(['same','contains','paidrel']);
+
+function relKey(r) { return r.from + '|' + r.to + '|' + r.type; }
+
+function drawLinks() {
+  const box = timeline.getBoundingClientRect();
+  svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+  svg.innerHTML = '';
+  paths.length = 0;
+  const cardBy = id => document.querySelector(`.card[data-id="${id}"]`);
+  const used = new Map();
+  rels.forEach((r, i) => {
+    const a = cardBy(r.from), b = cardBy(r.to);
+    if (!a || !b) return;
+    const ar = a.getBoundingClientRect(), br = b.getBoundingClientRect();
+    const x1 = ar.right - box.left, y1 = ar.top + ar.height/2 - box.top;
+    const x2 = br.left - box.left, y2 = br.top + br.height/2 - box.top;
+    const n = used.get(relKey(r)) || 0; used.set(relKey(r), n+1);
+    const off = (n % 2 === 0 ? 1 : -1) * Math.ceil(n/2) * 8;
+    const yy1 = y1 + off, yy2 = y2 - off;
+    const dx = Math.max(70, (x2-x1) * .38);
+    const d = `M ${x1} ${yy1} C ${x1+dx} ${yy1}, ${x2-dx} ${yy2}, ${x2} ${yy2}`;
+    const p = document.createElementNS('http://www.w3.org/2000/svg','path');
+    p.setAttribute('d', d);
+    p.setAttribute('class', `link ${r.type}`);
+    p.dataset.index = i;
+    if (!active.has(r.type)) p.style.display = 'none';
+    svg.appendChild(p);
+    paths.push(p);
+  });
+}
+
+function showRel(index, evt) {
+  const r = rels[index];
+  const ids = new Set([r.from, r.to]);
+  document.querySelectorAll('.card').forEach(c => {
+    c.classList.toggle('hot', ids.has(c.dataset.id));
+    c.classList.toggle('dim', !ids.has(c.dataset.id));
+  });
+  paths.forEach(p => {
+    const pr = rels[Number(p.dataset.index)];
+    const on = pr.from === r.from && pr.to === r.to && pr.type === r.type;
+    p.classList.toggle('hot', on);
+    p.classList.toggle('dim', !on);
+  });
+  tooltip.textContent = r.label;
+  tooltip.style.display = 'block';
+  if (evt) moveTip(evt);
+}
+function moveTip(evt) {
+  tooltip.style.left = Math.min(window.innerWidth - 350, evt.clientX + 14) + 'px';
+  tooltip.style.top = (evt.clientY + 14) + 'px';
+}
+function clearRel() {
+  document.querySelectorAll('.card').forEach(c => c.classList.remove('hot','dim'));
+  paths.forEach(p => p.classList.remove('hot','dim'));
+  tooltip.style.display = 'none';
+}
+
+document.querySelectorAll('.card').forEach(card => {
+  card.addEventListener('mouseenter', e => {
+    const idxs = (card.dataset.relIds || '').split(',').filter(v => v!=='').map(Number);
+    if (!idxs.length) return;
+    const ids = new Set();
+    idxs.forEach(i => { ids.add(rels[i].from); ids.add(rels[i].to); });
+    document.querySelectorAll('.card').forEach(c => {
+      c.classList.toggle('hot', ids.has(c.dataset.id));
+      c.classList.toggle('dim', !ids.has(c.dataset.id));
+    });
+    paths.forEach(p => {
+      const on = idxs.includes(Number(p.dataset.index));
+      p.classList.toggle('hot', on);
+      p.classList.toggle('dim', !on);
+    });
+    tooltip.textContent = idxs.map(i => rels[i].label).join(' ');
+    tooltip.style.display = 'block';
+    moveTip(e);
+  });
+  card.addEventListener('mousemove', moveTip);
+  card.addEventListener('mouseleave', clearRel);
+});
+
+const tbody = document.querySelector('#relTable tbody');
+rels.forEach((r, i) => {
+  const from = items.find(x => x.id === r.from), to = items.find(x => x.id === r.to);
+  const label = r.type === 'same' ? '同病原／可替代' : r.type === 'contains' ? '包含并扩展' : '自费同类／衔接';
+  const tr = document.createElement('tr');
+  tr.dataset.index = i;
+  tr.style.cursor = 'pointer';
+  tr.innerHTML = `<td><span class="pill ${r.type}">${label}</span></td><td>${from.age}<br><strong>${from.name}</strong> ${from.dose}</td><td>${to.age}<br><strong>${to.name}</strong> ${to.dose}</td><td>${r.label}</td>`;
+  tr.addEventListener('mouseenter', e => showRel(i, e));
+  tr.addEventListener('mousemove', moveTip);
+  tr.addEventListener('mouseleave', clearRel);
+  tr.addEventListener('click', () => {
+    const target = document.querySelector(`.card[data-id="${r.to}"]`);
+    if (target) target.scrollIntoView({behavior:'smooth', block:'center'});
+  });
+  tbody.appendChild(tr);
+});
+
+document.querySelectorAll('.controls input').forEach(cb => {
+  cb.addEventListener('change', () => {
+    if (cb.checked) active.add(cb.dataset.rel); else active.delete(cb.dataset.rel);
+    paths.forEach(p => { p.style.display = active.has(rels[Number(p.dataset.index)].type) ? '' : 'none'; });
+  });
+});
+
+let resizeTimer;
+window.addEventListener('resize', () => {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(drawLinks, 80);
+});
+document.getElementById('resetDone').addEventListener('click', () => {
+  if (!confirm('确定清空全部接种勾选记录？此操作不可撤销。')) return;
+  doneSet.clear();
+  try { localStorage.setItem('vaccineTimeline2026Done', '[]'); } catch (e) {}
+  document.querySelectorAll('.card.done').forEach(c => {
+    c.classList.remove('done');
+    const chk = c.querySelector('.check');
+    chk.setAttribute('aria-checked', 'false');
+    chk.textContent = '';
+  });
+  updateLinked();
+  updateProgress();
+});
+updateLinked();
+updateProgress();
+window.addEventListener('load', drawLinks);
+drawLinks();
+</script>
+</body>
+</html>
