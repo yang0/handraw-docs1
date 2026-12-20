@@ -1,0 +1,6 @@
+# 2026-12-21 社群随堂文档归档
+
+| 文件名 | 大小 |
+| :--- | ---: |
+| [2027：AI 迎来十倍加速.pdf](./2027%EF%BC%9AAI%20%E8%BF%8E%E6%9D%A5%E5%8D%81%E5%80%8D%E5%8A%A0%E9%80%9F.pdf) | 2.10 MB |
+| [OrcaCEO，分享硅谷AI高手们，如何管理数百AI为自己工作？.pdf](./OrcaCEO%EF%BC%8C%E5%88%86%E4%BA%AB%E7%A1%85%E8%B0%B7AI%E9%AB%98%E6%89%8B%E4%BB%AC%EF%BC%8C%E5%A6%82%E4%BD%95%E7%AE%A1%E7%90%86%E6%95%B0%E7%99%BEAI%E4%B8%BA%E8%87%AA%E5%B7%B1%E5%B7%A5%E4%BD%9C%EF%BC%9F.pdf) | 4.23 MB |
