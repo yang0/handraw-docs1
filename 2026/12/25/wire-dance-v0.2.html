@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>电线跳舞 · 火柴人骨骼动画 v0.2</title>
+<style>
+  :root{--bg:#f4f3fb;--card:#fff;--ink:#2b2740;--muted:#7a7590;--accent:#7c5cff;--line:#e6e3f2}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--ink)}
+  header{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:var(--card);border-bottom:1px solid var(--line);flex-wrap:wrap;gap:6px}
+  header h1{font-size:16px;margin:0}
+  .wrap{display:flex;gap:16px;padding:16px;max-width:1280px;margin:auto;flex-wrap:wrap}
+  .stage,.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+  .stage{flex:1 1 380px;min-width:300px}
+  .panel{flex:0 1 440px;min-width:300px}
+  .stage-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+  .canvas-box{background:#faf9ff;border-radius:12px;display:flex;justify-content:center;align-items:center;padding:10px;min-height:320px}
+  canvas{display:block;max-width:100%;height:auto;border-radius:10px;box-shadow:0 6px 24px rgba(40,30,90,.12)}
+  button,select,input[type=range]{font:inherit}
+  button{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;padding:7px 12px;cursor:pointer}
+  button:hover{border-color:var(--accent)}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+  button:disabled{opacity:.5;cursor:not-allowed}
+  .sec{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+  .sec h2{font-size:13px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+  .sec h2 small{color:var(--muted);font-weight:400}
+  .tpls{display:flex;gap:8px;flex-wrap:wrap}
+  .tpl{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:#fff;cursor:pointer;font-size:12px}
+  .tpl.active{border-color:var(--accent);background:#f1edff;color:var(--accent);font-weight:600}
+  .chars{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+  .chip{display:flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:999px;padding:4px 8px;cursor:pointer;font-size:12px}
+  .chip.active{border-color:var(--accent);background:#f1edff;color:var(--accent)}
+  .row{display:flex;align-items:center;gap:10px;margin:8px 0}
+  .row label{width:54px;color:var(--muted);flex:none;font-size:12px}
+  .row input[type=range]{flex:1;accent-color:var(--accent)}
+  .row .val{width:48px;text-align:right;font-variant-numeric:tabular-nums;font-size:12px}
+  select{border:1px solid var(--line);border-radius:8px;padding:5px 8px;background:#fff}
+  .swatches{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+  .sw{width:24px;height:24px;border-radius:50%;border:2px solid #dcd8ee;cursor:pointer}
+  .sw.active{outline:2px solid var(--accent);outline-offset:2px}
+  .toggle{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted);cursor:pointer;white-space:nowrap}
+  .hint{color:var(--muted);font-size:12px;margin:6px 0 0}
+  .status{font-size:12px;color:var(--accent);min-height:18px;margin-top:8px}
+  .joints{font:11px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;background:#f7f6ff;border:1px solid var(--line);border-radius:8px;padding:8px 10px;color:#514b72;margin-top:8px;white-space:pre-wrap}
+  .tag{display:inline-block;font-size:11px;background:#eeeaff;color:var(--accent);border-radius:6px;padding:1px 6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>电线跳舞 · 火柴人骨骼动画 v0.2 <span class="tag">真骨骼关节</span></h1>
+  <span style="color:var(--muted);font-size:12px">头/躯干/上臂/前臂/大腿/小腿逐帧摆关节 · 翻转只改骨骼朝向 · 本地运行不上传</span>
+</header>
+<div class="wrap">
+  <div class="stage">
+    <div class="stage-bar">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button id="btnPhoto" class="primary">更换照片</button>
+        <button id="btnPlay">暂停</button>
+        <select id="ratio" title="画面比例">
+          <option value="3:4" selected>3:4</option>
+          <option value="9:16">9:16</option>
+          <option value="1:1">1:1</option>
+        </select>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button id="btnPng">导出当前帧 PNG</button>
+        <button id="btnExport" class="primary">导出视频 MP4/WebM</button>
+      </div>
+    </div>
+    <div class="canvas-box"><canvas id="cv" width="720" height="960"></canvas></div>
+    <div class="status" id="status"></div>
+    <div class="joints" id="jointReadout"></div>
+    <p class="hint">8拍一循环，1、5拍重音，起跳前半拍下蹲蓄力、落点踩拍。换音乐只改 BPM 和起始偏移，不重编舞步。照片与音乐只在本机浏览器处理。</p>
+  </div>
+
+  <div class="panel">
+    <div class="sec">
+      <h2>编舞模板 <small>按小紫清单 · 8拍循环</small></h2>
+      <div class="tpls" id="tpls"></div>
+    </div>
+    <div class="sec">
+      <h2>角色设置 <small>点下方角色切换</small></h2>
+      <div class="chars" id="chars"></div>
+      <div class="row"><label>形象</label><select id="shape"></select><label style="width:44px;margin-left:8px">舞步</label><select id="move"></select></div>
+      <div class="row"><label>大小</label><input type="range" id="size" min="40" max="220" value="150"><span class="val" id="sizeV">150%</span></div>
+      <div class="row"><label>角度</label><input type="range" id="angle" min="-40" max="40" value="0"><span class="val" id="angleV">0°</span></div>
+      <div class="row"><label>电线高</label><input type="range" id="wire" min="30" max="75" value="53"><span class="val" id="wireV">53%</span></div>
+      <div class="row"><label>线条</label><div class="swatches" id="swatches"></div><input type="color" id="customColor" value="#ffffff" title="自定义颜色" style="width:28px;height:28px;border:0;background:none;cursor:pointer"></div>
+      <div class="row" style="gap:14px;flex-wrap:wrap">
+        <label class="toggle"><input type="checkbox" id="notes" checked>重音飘音符</label>
+        <label class="toggle"><input type="checkbox" id="flip">左右翻转（仅骨骼）</label>
+        <label class="toggle"><input type="checkbox" id="showJoints" checked>显示骨骼关节</label>
+        <label class="toggle"><input type="checkbox" id="sync">同步全队</label>
+      </div>
+      <div class="hint">翻转只把角色骨骼的左右关节朝向镜像，背景照片、电线、音符与角色站位完全不动。</div>
+      <div style="display:flex;gap:8px;margin-top:8px">
+        <button id="btnAdd">+ 添加角色</button>
+        <button id="btnCopy">复制当前</button>
+        <button id="btnDel">删除当前</button>
+      </div>
+    </div>
+    <div class="sec">
+      <h2>背景音乐 <small>可选，8拍只改 BPM/偏移</small></h2>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <button id="btnMusic">上传音乐</button>
+        <span id="musicName" style="color:var(--muted);font-size:12px">未选择</span>
+        <label class="toggle"><input type="checkbox" id="beatSync" checked>节拍微增强</label>
+      </div>
+      <div class="row"><label>BPM</label><input type="range" id="bpm" min="60" max="180" value="118"><span class="val" id="bpmV">118</span></div>
+      <div class="row"><label>起始偏移</label><input type="range" id="offset" min="0" max="7" value="0"><span class="val" id="offsetV">0拍</span></div>
+    </div>
+  </div>
+</div>
+<input type="file" id="filePhoto" accept="image/*" hidden>
+<input type="file" id="fileMusic" accept="audio/*" hidden>
+
+<script>
+(() => {
+  const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+  const D2R = Math.PI/180;
+  const COLORS = ['#ffffff','#262238','#ffd75e','#ff96ad','#7ce3c4','#8cc8ff'];
+  const SHAPES = {person:'火柴人', dog:'小狗', cat:'小猫'};
+  const MOVES = {'跟随模板':'跟随模板','挥手跳':'挥手跳','摇摆':'摇摆','转圈':'转圈','原地跳':'原地跳'};
+  const TEMPLATES = {
+    '好朋友': {phases:['轮流跳','齐跳','摇摆','转圈'], chars:[{shape:'dog'},{shape:'person'},{shape:'cat'}]},
+    '独舞':   {phases:['跨步','挥手','转圈','比心定格'], chars:[{shape:'person'}]},
+    '狗狗队': {phases:['依次跳','齐跳','摇尾','摇摆'], chars:[{shape:'dog'},{shape:'dog'},{shape:'dog'}]},
+    '猫咪舞': {phases:['伸懒腰','抬爪','侧身跳','眨眼定格'], chars:[{shape:'cat'},{shape:'cat'},{shape:'cat'}]},
+    '三重奏': {phases:['齐跳','摇摆','挥手','转圈'], chars:[{shape:'person'},{shape:'person'},{shape:'person'}]}
+  };
+  let W = 720, H = 960, wirePct = 53;
+  let photo = null;
+  let tpl = '好朋友';
+  let chars = TEMPLATES[tpl].chars.map(c => ({...c, move:'跟随模板', size:150, angle:0, color:'#ffffff'}));
+  let active = 1, notesOn = true, flipOn = false, showJoints = true, syncOn = false;
+  let playing = true, beatClock = 0, last = performance.now();
+  let bpm = 118, offset = 0, beatSync = true;
+  let audio = null, audioCtx = null, analyser = null, gain = null, mediaDest = null;
+  let lastReadout = 0;
+
+  const $ = id => document.getElementById(id);
+  const setStatus = s => $('status').textContent = s;
+  const isLight = hex => {
+    const n = parseInt(hex.slice(1),16);
+    return ((n>>16)*299 + ((n>>8)&255)*587 + (n&255)*114)/1000 > 150;
+  };
+  const clamp = (v,a,b) => Math.max(a,Math.min(b,v));
+
+  function makeCanvas(){
+    const c = document.createElement('canvas'); c.width=720; c.height=960;
+    const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0,0,0,960);
+    gr.addColorStop(0,'#16367a'); gr.addColorStop(.55,'#4b3f8f');
+    gr.addColorStop(.78,'#f28b6b'); gr.addColorStop(1,'#1b2a4a');
+    g.fillStyle=gr; g.fillRect(0,0,720,960);
+    g.fillStyle='rgba(255,255,255,.8)'; g.beginPath(); g.arc(600,120,14,0,7); g.fill();
+    g.fillStyle='rgba(255,255,255,.35)';
+    for(let i=0;i<40;i++){g.beginPath();g.arc((i*173)%720,(i*97)%600,1.2,0,7);g.fill();}
+    return c;
+  }
+  photo = {img: makeCanvas()};
+
+  function setRatio(r){
+    const [a,b] = r.split(':').map(Number);
+    W = 720; H = Math.round(720 * b / a);
+    const dpr = Math.min(window.devicePixelRatio||1, 2);
+    cv.width = W*dpr; cv.height = H*dpr;
+    cv.style.width = Math.min(W, 400)+'px'; cv.style.height = 'auto';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  setRatio('3:4');
+
+  const wireY = x => { const u=x/W; return H*(wirePct/100) + 4*(H*0.027)*u*(1-u); };
+
+  function drawPhoto(){
+    const img = photo.img, ir = img.width/img.height, cr = W/H;
+    let dw,dh,dx,dy;
+    if(ir>cr){ dh=H; dw=H*ir; dx=(W-dw)/2; dy=0; }
+    else { dw=W; dh=W/ir; dx=0; dy=(H-dh)/2; }
+    ctx.drawImage(img,dx,dy,dw,dh);
+  }
+
+  // ===== 骨骼动画核心：正向运动学（FK）+ 脚踩电线约束 =====
+  // 所有角度以「竖直向下」为 0°，顺时针为正；relative = 相对父骨的夹角
+  function chain(origin, a1, L1, a2, L2){
+    const r1 = a1*D2R, mid = {x:origin.x + L1*Math.sin(r1), y:origin.y + L1*Math.cos(r1)};
+    const r2 = (a1+a2)*D2R, end = {x:mid.x + L2*Math.sin(r2), y:mid.y + L2*Math.cos(r2)};
+    return {mid, end};
+  }
+
+  // 逐帧关节角度生成：半拍为动作网格，每帧按连续相位重算全部关节角度
+  function poseOf(action, bt){
+    const seg = ((bt*2)%16+16)%16;      // 半拍序号 0..16
+    const slot = Math.floor(seg);
+    const beatFrac = ((bt%1)+1)%1;       // 当前拍内 0..1
+    const s = Math.sin(seg*Math.PI/2), c = Math.cos(seg*Math.PI/2);
+    const p = {crouch:0, lift:0, spine:0, head:0,
+      aL1:-24, aL2:-14, aR1:24, aR2:14,
+      lL1:-12, lL2:0, lR1:12, lR2:0,
+      heart:false, blink:false, spin:false, tail:0, stretch:false};
+
+    const jump = ['轮流跳','依次跳','齐跳','原地跳','挥手跳','侧身跳'].includes(action);
+    if(jump){
+      // 前半拍下蹲蓄力（弯髋弯膝、重心下沉），后半拍腾空，整拍落地踩点
+      if(beatFrac < 0.25){
+        const u = beatFrac/0.25;
+        p.crouch = Math.sin(u*Math.PI);
+        p.spine = 7*p.crouch; p.head = -5*p.crouch;
+        p.aL1 = -24 - 18*p.crouch; p.aL2 = -14 - 20*p.crouch;
+        p.aR1 =  24 + 18*p.crouch; p.aR2 =  14 + 20*p.crouch;
+        p.lL1 = -12 - 22*p.crouch; p.lL2 = 44*p.crouch;
+        p.lR1 =  12 + 22*p.crouch; p.lR2 = -44*p.crouch;
+      } else {
+        const u = (beatFrac-0.25)/0.75, k = Math.sin(Math.PI*u);
+        p.lift = 26*k; p.spine = -6*k; p.head = 6*k;
+        p.lL1 = -12 - 30*k; p.lL2 = 62*k;
+        p.lR1 =  12 + 30*k; p.lR2 = -62*k;
+        p.aL1 = -24 - 48*k; p.aL2 = -14 - 30*k;
+        p.aR1 =  24 + 48*k; p.aR2 =  14 + 30*k;
+        if(action.includes('挥手')){ p.aR1 = 110 + 22*s; p.aR2 = 18*c; }
+        if(action.includes('侧身')){ p.spine += 14*s; p.head += -8*s; }
+      }
+    } else if(action==='摇摆' || action==='摇尾'){
+      p.spine = 12*s; p.head = -6*s; p.lift = 3*Math.abs(s);
+      p.aL1 = -24 - 42*s; p.aL2 = -14 - 18*s;
+      p.aR1 =  24 - 42*s; p.aR2 =  14 + 22*s;
+      p.lL1 = -12 - 14*s; p.lL2 = 18*Math.abs(s);
+      p.lR1 =  12 - 14*s; p.lR2 = -18*Math.abs(s);
+      p.tail = action==='摇尾' ? 42*Math.sin(seg*Math.PI) : 16*s;
+    } else if(action==='转圈'){
+      p.spin = true; p.lift = 8*Math.abs(Math.sin(seg*Math.PI/4));
+      p.spine = 10*Math.sin(seg*Math.PI/4); p.head = -8*Math.sin(seg*Math.PI/4);
+      p.aL1 = -78; p.aL2 = -18*s; p.aR1 = 78; p.aR2 = 18*s;
+      p.lL1 = -10 - 10*s; p.lL2 = 12*Math.abs(s);
+      p.lR1 =  10 + 10*s; p.lR2 = -12*Math.abs(s);
+    } else if(action==='跨步'){
+      p.spine = 5*s; p.lift = 4*Math.abs(s);
+      p.lL1 = -12 - 26*s; p.lL2 = 20*Math.abs(s);
+      p.lR1 =  12 + 26*s; p.lR2 = -20*Math.abs(s);
+      p.aL1 = -24 + 34*s; p.aL2 = -14 - 10*Math.abs(s);
+      p.aR1 =  24 + 34*s; p.aR2 =  14 + 10*Math.abs(s);
+    } else if(action==='挥手'){
+      p.spine = 6*s; p.lift = 4*Math.abs(s);
+      p.aR1 = 120 + 18*s; p.aR2 = 26*c;
+      p.aL1 = -28 - 12*s; p.aL2 = -18;
+      p.lL1 = -14; p.lR1 = 14; p.lL2 = 8*Math.abs(s); p.lR2 = -8*Math.abs(s);
+    } else if(action==='伸懒腰'){
+      p.stretch = true;
+      p.spine = -10*Math.sin(seg*Math.PI/8); p.head = -8;
+      p.aL1 = -140; p.aL2 = -10; p.aR1 = 140; p.aR2 = 10;
+      p.lL1 = -16; p.lL2 = 12; p.lR1 = 16; p.lR2 = -12;
+    } else if(action==='抬爪'){
+      p.lift = 5*Math.abs(Math.sin(seg*Math.PI/2));
+      p.aR1 = 95 + 20*Math.abs(s); p.aR2 = 35;
+      p.aL1 = -30; p.aL2 = -20;
+      p.lL1 = -16; p.lL2 = 14; p.lR1 = 16; p.lR2 = -14;
+      p.tail = 20*s;
+    } else if(action==='比心定格'){
+      p.heart = true; p.spine = 4*Math.sin(seg*Math.PI/8); p.head = -6;
+      p.aL1 = -52; p.aL2 = 88; p.aR1 = 52; p.aR2 = -88;
+      p.lL1 = -14; p.lL2 = 8; p.lR1 = 14; p.lR2 = -8;
+    } else if(action==='眨眼定格'){
+      p.blink = (slot>10 && slot<13);
+      p.spine = 3*Math.sin(seg*Math.PI/8); p.head = 4*Math.sin(seg*Math.PI/4);
+      p.aL1 = -40; p.aL2 = -40; p.aR1 = 40; p.aR2 = 40;
+      p.tail = 14*s;
+    }
+    return p;
+  }
+
+  function buildPerson(p){
+    const j = {};
+    const sRad = -p.spine*D2R; // 躯干向下方向
+    const torso = 26, neck = 15;
+    j.pelvis = {x:0,y:0};
+    j.chest = {x:torso*Math.sin(sRad), y:torso*Math.cos(sRad)};
+    j.head = {x:j.chest.x + neck*Math.sin((-p.spine+p.head)*D2R), y:j.chest.y + neck*Math.cos((-p.spine+p.head)*D2R), r:10};
+    const perp = {x:Math.cos(sRad), y:-Math.sin(sRad)};
+    j.shL = {x:j.chest.x-3*perp.x, y:j.chest.y-3*perp.y};
+    j.shR = {x:j.chest.x+3*perp.x, y:j.chest.y+3*perp.y};
+    const down = -p.spine;
+    const armL = chain(j.shL, down+p.aL1, 15, p.aL2, 14);
+    const armR = chain(j.shR, down+p.aR1, 15, p.aR2, 14);
+    j.elbowL = armL.mid; j.handL = armL.end;
+    j.elbowR = armR.mid; j.handR = armR.end;
+    const hipL = {x:-3,y:0}, hipR = {x:3,y:0};
+    j.hipL = hipL; j.hipR = hipR;
+    const legL = chain(hipL, p.lL1, 18, p.lL2, 17);
+    const legR = chain(hipR, p.lR1, 18, p.lR2, 17);
+    j.kneeL = legL.mid; j.footL = legL.end;
+    j.kneeR = legR.mid; j.footR = legR.end;
+    const ground = Math.max(j.footL.y, j.footR.y);
+    const dy = -ground - p.lift;
+    Object.keys(j).forEach(k=>{ j[k].y += dy; });
+    const bones = [
+      ['躯干', j.pelvis, j.chest], ['颈部', j.chest, j.head],
+      ['左上臂', j.shL, j.elbowL], ['左前臂', j.elbowL, j.handL],
+      ['右上臂', j.shR, j.elbowR], ['右前臂', j.elbowR, j.handR],
+      ['左大腿', j.hipL, j.kneeL], ['左小腿', j.kneeL, j.footL],
+      ['右大腿', j.hipR, j.kneeR], ['右小腿', j.kneeR, j.footR]
+    ];
+    const dots = [j.pelvis,j.chest,j.shL,j.shR,j.elbowL,j.elbowR,j.handL,j.handR,j.hipL,j.hipR,j.kneeL,j.kneeR,j.footL,j.footR];
+    return {bones, dots, head:j.head, p};
+  }
+
+  // 小狗/小猫同样用关节骨骼（头、躯干、前后腿上下两节、尾巴）
+  function buildAnimal(p, kind){
+    const j = {}, cat = kind==='cat';
+    const backY = -22, hipY = -18;
+    j.shoulder = {x:13,y:backY}; j.hip = {x:-13,y:hipY};
+    j.head = {x:25, y:backY-10+(cat?2*p.head:0), r:10};
+    j.neck = {x:20,y:backY-5};
+    const fore = chain(j.shoulder, p.aR1*0.5, 11, p.aR2*0.6, 10);
+    const hind = chain(j.hip, p.lR1*0.5+12, 11, p.lR2*0.6-10, 10);
+    j.foreKnee = fore.mid; j.foreFoot = fore.end;
+    j.hindKnee = hind.mid; j.hindFoot = hind.end;
+    const ground = Math.max(j.foreFoot.y, j.hindFoot.y);
+    const dy = -ground - p.lift;
+    Object.keys(j).forEach(k=>{ j[k].y += dy; });
+    const tailBase = {x:j.hip.x, y:j.hip.y+dy};
+    const tailEnd = {x:tailBase.x-18, y:tailBase.y-14+p.tail*0.4};
+    const bones = [
+      ['躯干', {x:j.hip.x,y:j.hip.y+dy}, {x:j.shoulder.x,y:j.shoulder.y+dy}],
+      ['颈部', {x:j.shoulder.x,y:j.shoulder.y+dy}, {x:j.neck.x,y:j.neck.y+dy}],
+      ['前上肢', {x:j.shoulder.x,y:j.shoulder.y+dy}, {x:j.foreKnee.x,y:j.foreKnee.y+dy}],
+      ['前下肢', {x:j.foreKnee.x,y:j.foreKnee.y+dy}, {x:j.foreFoot.x,y:j.foreFoot.y+dy}],
+      ['后大腿', {x:j.hip.x,y:j.hip.y+dy}, {x:j.hindKnee.x,y:j.hindKnee.y+dy}],
+      ['后小腿', {x:j.hindKnee.x,y:j.hindKnee.y+dy}, {x:j.hindFoot.x,y:j.hindFoot.y+dy}],
+      ['尾巴', tailBase, tailEnd]
+    ];
+    const dots = bones.map(b=>b[1]).concat([bones[0][2]]);
+    return {bones, dots, head:{x:j.head.x,y:j.head.y+dy,r:j.head.r}, tailEnd, p, kind};
+  }
+
+  // 只镜像骨骼的 x 坐标（不改变背景、电线、音符或角色站位）
+  function mirrorSkel(sk, facing){
+    const mx = pt => ({x:pt.x*facing, y:pt.y});
+    return {
+      bones: sk.bones.map(([name,a,b])=>[name,mx(a),mx(b)]),
+      dots: sk.dots.map(mx),
+      head: mx(sk.head),
+      tailEnd: sk.tailEnd ? mx(sk.tailEnd) : null,
+      heart: sk.heart, blink: sk.blink, spin: sk.spin, stretch: sk.stretch,
+      kind: sk.kind, p: sk.p, facing
+    };
+  }
+
+  function drawSkel(sk, color, facing){
+    const outline = isLight(color) ? 'rgba(18,14,38,.55)' : 'rgba(255,255,255,.75)';
+    const pass = (col, w) => {
+      ctx.strokeStyle=col; ctx.fillStyle=col; ctx.lineWidth=w; ctx.lineCap='round'; ctx.lineJoin='round';
+      ctx.shadowColor='rgba(0,0,0,.3)'; ctx.shadowBlur = w>4 ? 5 : 0;
+      ctx.beginPath();
+      sk.bones.forEach(([,a,b])=>{ ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); });
+      ctx.stroke();
+      ctx.shadowBlur=0;
+      ctx.beginPath(); ctx.arc(sk.head.x,sk.head.y,sk.head.r,0,Math.PI*2); ctx.stroke();
+      // 五官跟着骨骼朝向镜像
+      const fx = v => v*facing;
+      const hx = sk.head.x, hy = sk.head.y;
+      if(sk.blink){
+        ctx.moveTo(hx+fx(-5),hy-1); ctx.lineTo(hx+fx(-1),hy-1);
+        ctx.moveTo(hx+fx(2),hy-1); ctx.lineTo(hx+fx(6),hy-1);
+      } else {
+        ctx.moveTo(hx+fx(-4),hy-1); ctx.arc(hx+fx(-4),hy-1,1.1,0,7);
+        ctx.moveTo(hx+fx(4),hy-1); ctx.arc(hx+fx(4),hy-1,1.1,0,7);
+      }
+      ctx.stroke();
+      ctx.beginPath();
+      if(sk.kind==='cat'){
+        ctx.moveTo(hx+fx(-7),hy-7); ctx.lineTo(hx+fx(-9),hy-15); ctx.lineTo(hx+fx(-2),hy-9);
+        ctx.moveTo(hx+fx(7),hy-7); ctx.lineTo(hx+fx(9),hy-15); ctx.lineTo(hx+fx(2),hy-9);
+      } else if(sk.kind==='dog'){
+        ctx.moveTo(hx+fx(-8),hy-4); ctx.quadraticCurveTo(hx+fx(-15),hy-12,hx+fx(-10),hy-17);
+      }
+      ctx.moveTo(hx+fx(-4),hy+4); ctx.quadraticCurveTo(hx,hy+7,hx+fx(4),hy+4);
+      ctx.stroke();
+      if(sk.heart){
+        const hX=fx(16), hY=-46;
+        ctx.beginPath();
+        ctx.moveTo(hX,hY+5); ctx.bezierCurveTo(hX-8*facing,hY-1,hX-3*facing,hY-9,hX,hY-4);
+        ctx.bezierCurveTo(hX+3*facing,hY-9,hX+8*facing,hY-1,hX,hY+5);
+        ctx.stroke();
+      }
+      if(showJoints && w<4){
+        ctx.shadowBlur=0;
+        sk.dots.forEach(d=>{ ctx.beginPath(); ctx.arc(d.x,d.y,2.1,0,Math.PI*2); ctx.fill(); });
+      }
+    };
+    pass(outline, 5.4);
+    pass(color, 3.0);
+  }
+
+  function drawNotes(h){
+    if(!notesOn) return;
+    ctx.save();
+    ctx.fillStyle = chars[active]?.color || '#fff';
+    ctx.shadowColor='rgba(0,0,0,.4)'; ctx.shadowBlur=4;
+    for(const a of [0,8]){
+      for(let k=0;k<2;k++){
+        const age = ((h - a + 16) % 16) - k*2;
+        if(age<0 || age>8) continue;
+        const u=age/8;
+        const x = W*(a===0?0.3:0.68) + Math.sin(u*6+k*2)*16;
+        const y = wireY(W/2) - 55 - u*150;
+        ctx.globalAlpha = Math.sin(u*Math.PI)*0.9;
+        ctx.font='24px sans-serif';
+        ctx.fillText(k?'♫':'♪', x, y);
+      }
+    }
+    ctx.restore();
+  }
+
+  function render(){
+    ctx.clearRect(0,0,W,H);
+    drawPhoto();
+    ctx.save();
+    ctx.strokeStyle = chars[active]?.color || '#fff';
+    ctx.lineWidth = 2; ctx.globalAlpha = .9;
+    ctx.shadowColor='rgba(0,0,0,.4)'; ctx.shadowBlur=3;
+    ctx.beginPath();
+    for(let x=0;x<=W;x+=8){ const y=wireY(x); x?ctx.lineTo(x,y):ctx.moveTo(x,y); }
+    ctx.stroke();
+    ctx.restore();
+
+    const beat = beatClock + offset;              // 连续拍数
+    const h = ((beat*2)%16+16)%16;                // 半拍 0..16
+    drawNotes(h);
+    const phase = Math.floor(h/4);
+    const phases = TEMPLATES[tpl].phases;
+    const energy = (beatSync && analyser) ? getBeat() : 1;
+    const n = chars.length;
+    const facing = flipOn ? -1 : 1;
+
+    chars.forEach((c,i)=>{
+      let stagger = 0;
+      if(syncOn) stagger = 0;
+      else if(phase===0 && (tpl==='好朋友'||tpl==='狗狗队')) stagger = i*2;
+      else if(tpl==='猫咪舞') stagger = i*1;
+      const hh = ((h - stagger) % 16 + 16) % 16;
+      const action = c.move==='跟随模板' ? phases[Math.floor(hh/4)] : c.move;
+      const p = poseOf(action, hh/2);
+      const raw = c.shape==='person' ? buildPerson(p) : buildAnimal(p, c.shape);
+      const sk = mirrorSkel(raw, facing);
+      const x = n===1 ? W/2 : W*(0.18 + 0.64*i/(n-1));
+      const s = c.size/100 * (W/720) * (1 + (energy-1)*0.04);
+      ctx.save();
+      ctx.translate(x, wireY(x));
+      ctx.rotate(c.angle*Math.PI/180);
+      ctx.scale(s, s);
+      drawSkel(sk, c.color, facing);
+      ctx.restore();
+      if(i===active && performance.now()-lastReadout > 90){
+        const rd = v => (v>=0?'+':'')+v.toFixed(0)+'°';
+        $('jointReadout').textContent =
+          `角色 ${i+1} · ${SHAPES[c.shape]} · 动作「${action}」 · 骨骼朝向：${facing<0?'左':'右'}（翻转${facing<0?'开':'关'}）\n`+
+          `左肩 ${rd(p.aL1)}  左肘 ${rd(p.aL2)}  左髋 ${rd(p.lL1)}  左膝 ${rd(p.lL2)}   |   右肩 ${rd(p.aR1)}  右肘 ${rd(p.aR2)}  右髋 ${rd(p.lR1)}  右膝 ${rd(p.lR2)}\n`+
+          `躯干 ${rd(p.spine)}  头部 ${rd(p.head)}  起跳抬升 ${p.lift.toFixed(1)}  蓄力屈膝 ${(p.crouch*100).toFixed(0)}%  骨骼段数 ${sk.bones.length}`;
+        lastReadout = performance.now();
+      }
+    });
+  }
+
+  function getBeat(){
+    if(!analyser) return 1;
+    const d = new Uint8Array(analyser.frequencyBinCount);
+    analyser.getByteFrequencyData(d);
+    let low=0; for(let i=0;i<8;i++) low+=d[i];
+    return 1 + (low/8/255)*0.4;
+  }
+
+  function loop(now){
+    const dt = Math.min(0.05,(now-last)/1000); last=now;
+    if(playing) beatClock += dt*(bpm/60);
+    render();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // UI
+  function renderTpls(){
+    $('tpls').innerHTML='';
+    Object.keys(TEMPLATES).forEach(k=>{
+      const b=document.createElement('button'); b.className='tpl'+(k===tpl?' active':''); b.textContent=k;
+      b.onclick=()=>{ tpl=k; chars=TEMPLATES[k].chars.map(c=>({...c,move:'跟随模板',size:150,angle:0,color:chars[active]?.color||'#ffffff'})); active=Math.min(active,chars.length-1); renderTpls(); renderChars(); syncUI(); };
+      $('tpls').appendChild(b);
+    });
+  }
+  function renderChars(){
+    $('chars').innerHTML='';
+    chars.forEach((c,i)=>{
+      const b=document.createElement('button'); b.className='chip'+(i===active?' active':'');
+      b.textContent=(i+1)+' '+SHAPES[c.shape];
+      b.onclick=()=>{active=i;syncUI();renderChars();};
+      $('chars').appendChild(b);
+    });
+  }
+  function renderSwatches(){
+    $('swatches').innerHTML='';
+    COLORS.forEach(col=>{
+      const d=document.createElement('div'); d.className='sw'+(chars[active]?.color===col?' active':'');
+      d.style.background=col; d.onclick=()=>{chars[active].color=col;renderSwatches();};
+      $('swatches').appendChild(d);
+    });
+  }
+  function syncUI(){
+    const c=chars[active]; if(!c) return;
+    $('shape').value=c.shape; $('move').value=c.move;
+    $('size').value=c.size; $('sizeV').textContent=c.size+'%';
+    $('angle').value=c.angle; $('angleV').textContent=c.angle+'°';
+    $('wire').value=wirePct; $('wireV').textContent=wirePct+'%';
+    $('customColor').value=c.color;
+    renderSwatches();
+  }
+  $('shape').innerHTML=Object.entries(SHAPES).map(([k,v])=>`<option value="${k}">${v}</option>`).join('');
+  $('move').innerHTML=Object.keys(MOVES).map(k=>`<option value="${k}">${k}</option>`).join('');
+  $('shape').onchange=e=>{chars[active].shape=e.target.value;renderChars();};
+  $('move').onchange=e=>{chars[active].move=e.target.value;};
+  $('size').oninput=e=>{chars[active].size=+e.target.value;$('sizeV').textContent=e.target.value+'%';};
+  $('angle').oninput=e=>{chars[active].angle=+e.target.value;$('angleV').textContent=e.target.value+'°';};
+  $('wire').oninput=e=>{wirePct=+e.target.value;$('wireV').textContent=e.target.value+'%';};
+  $('customColor').oninput=e=>{chars[active].color=e.target.value;renderSwatches();};
+  $('notes').onchange=e=>notesOn=e.target.checked;
+  $('flip').onchange=e=>flipOn=e.target.checked;
+  $('showJoints').onchange=e=>showJoints=e.target.checked;
+  $('sync').onchange=e=>syncOn=e.target.checked;
+  $('beatSync').onchange=e=>beatSync=e.target.checked;
+  $('bpm').oninput=e=>{bpm=+e.target.value;$('bpmV').textContent=e.target.value;};
+  $('offset').oninput=e=>{offset=+e.target.value;$('offsetV').textContent=e.target.value+'拍';};
+  $('ratio').onchange=e=>setRatio(e.target.value);
+  $('btnPlay').onclick=()=>{playing=!playing;$('btnPlay').textContent=playing?'暂停':'播放';if(audio){playing?audio.play():audio.pause();}};
+  $('btnAdd').onclick=()=>{chars.push({shape:'person',move:'跟随模板',size:150,angle:0,color:chars[active]?.color||'#fff'});active=chars.length-1;renderChars();syncUI();};
+  $('btnCopy').onclick=()=>{chars.push({...chars[active]});active=chars.length-1;renderChars();syncUI();};
+  $('btnDel').onclick=()=>{if(chars.length<=1){setStatus('至少保留一个角色');return;}chars.splice(active,1);active=Math.max(0,active-1);renderChars();syncUI();};
+  $('btnPhoto').onclick=()=>$('filePhoto').click();
+  $('filePhoto').onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const img=new Image(); img.onload=()=>{photo={img};setStatus('照片已更换：'+f.name);};
+    img.src=URL.createObjectURL(f);
+  };
+  $('btnMusic').onclick=()=>$('fileMusic').click();
+  $('fileMusic').onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    if(!audioCtx){ audioCtx=new (window.AudioContext||window.webkitAudioContext)(); gain=audioCtx.createGain(); analyser=audioCtx.createAnalyser(); analyser.fftSize=256; mediaDest=audioCtx.createMediaStreamDestination(); gain.connect(analyser); analyser.connect(audioCtx.destination); gain.connect(mediaDest); }
+    if(audio) audio.pause();
+    const src=URL.createObjectURL(f);
+    audio=new Audio(src); audio.loop=true;
+    const node=audioCtx.createMediaElementSource(audio); node.connect(gain);
+    $('musicName').textContent=f.name;
+    audio.play().then(()=>setStatus('音乐已载入：'+f.name)).catch(()=>setStatus('点“播放”开始音乐'));
+  };
+  $('btnPng').onclick=()=>{
+    const a=document.createElement('a'); a.download='wire-dance-skeleton-frame.png'; a.href=cv.toDataURL('image/png'); a.click();
+    setStatus('已导出当前帧 PNG');
+  };
+
+  function pickMime(){
+    const list=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;codecs=avc1.42E01E','video/mp4',
+      'video/webm;codecs=vp9,opus','video/webm;codecs=vp8,opus','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
+    return list.find(m=>MediaRecorder.isTypeSupported(m)) || '';
+  }
+  function startExport(){
+    if(typeof MediaRecorder==='undefined'){setStatus('当前浏览器不支持导出视频，请用 Chrome/Edge 打开');return;}
+    const stream=cv.captureStream(30);
+    if(audioCtx && audio && mediaDest){ mediaDest.stream.getAudioTracks().forEach(t=>stream.addTrack(t)); }
+    const mime=pickMime();
+    const ext = mime.includes('mp4') ? 'mp4' : 'webm';
+    const rec=new MediaRecorder(stream, mime?{mimeType:mime,videoBitsPerSecond:3_000_000}:undefined);
+    const parts=[];
+    rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
+    rec.onstop=()=>{
+      const blob=new Blob(parts,{type:mime||('video/'+ext)});
+      const a=document.createElement('a'); a.download='wire-dance-skeleton.'+ext; a.href=URL.createObjectURL(blob); a.click();
+      setStatus('导出完成：wire-dance-skeleton.'+ext+'（'+(blob.size/1024/1024).toFixed(1)+' MB）');
+      $('btnExport').disabled=false;
+      $('btnExport').textContent='导出视频 MP4/WebM';
+      $('btnExport').onclick=startExport;
+    };
+    let sec=6;
+    $('btnExport').disabled=false;
+    $('btnExport').textContent='停止录制';
+    const tick=()=>{ if(rec.state!=='recording') return; setStatus('录制中… 剩余 '+sec+' 秒'); if(sec-->0) setTimeout(tick,1000); };
+    tick();
+    rec.start();
+    $('btnExport').onclick=()=>{ if(rec.state==='recording') rec.stop(); };
+    setTimeout(()=>{ if(rec.state==='recording') rec.stop(); }, 7000);
+  }
+  $('btnExport').onclick=startExport;
+  renderTpls(); renderChars(); syncUI();
+})();
+</script>
+</body>
+</html>
